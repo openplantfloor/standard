@@ -1,0 +1,127 @@
+{
+  "$schema": "https://schemas.openplantfloor.org/standard/placement.schema.json",
+  "placementId": "shop-1:placement:cell-bay-2",
+  "name": "Bay 2: the kitting cell and the services the bay supplies",
+  "frame": {
+    "kind": "floor",
+    "scopeRef": "shop-1",
+    "origin": "the south-west column of bay 2, x along the south wall",
+    "extent": {
+      "length": {
+        "value": 20,
+        "uom": "MTR"
+      },
+      "width": {
+        "value": 12,
+        "uom": "MTR"
+      }
+    }
+  },
+  "placed": [
+    {
+      "equipmentRef": "shop-1:cell:0001",
+      "position": {
+        "x": {
+          "value": 6,
+          "uom": "MTR"
+        },
+        "y": {
+          "value": 4,
+          "uom": "MTR"
+        },
+        "z": {
+          "value": 0,
+          "uom": "MTR"
+        }
+      },
+      "yaw": {
+        "value": 0,
+        "uom": "DD"
+      }
+    }
+  ],
+  "services": [
+    {
+      "id": "bay-2-power",
+      "class": "electrical",
+      "direction": "supply",
+      "rating": {
+        "voltage": {
+          "value": 480,
+          "uom": "VLT"
+        },
+        "phases": 3,
+        "frequency": {
+          "value": 60,
+          "uom": "HTZ"
+        },
+        "apparentPower": {
+          "value": 45,
+          "uom": "KVA"
+        }
+      },
+      "supplier": "https://example.org/parties/site-owner",
+      "coverage": "bay 2 busway",
+      "codeStandards": [
+        "NFPA 70"
+      ]
+    },
+    {
+      "id": "bay-2-air",
+      "class": "compressed_air",
+      "direction": "supply",
+      "rating": {
+        "pressureMin": {
+          "value": 6,
+          "uom": "BAR"
+        },
+        "pressureMax": {
+          "value": 8,
+          "uom": "BAR"
+        },
+        "flow": {
+          "value": 600,
+          "numerator": "LTR",
+          "denominator": "MIN"
+        }
+      },
+      "supplier": "https://example.org/parties/site-owner"
+    },
+    {
+      "id": "bay-2-fume",
+      "class": "extraction",
+      "direction": "receive",
+      "rating": {
+        "flow": {
+          "value": 2000,
+          "numerator": "MTQ",
+          "denominator": "HUR"
+        }
+      },
+      "supplier": "https://example.org/parties/site-owner"
+    },
+    {
+      "id": "bay-2-network",
+      "class": "data",
+      "direction": "supply",
+      "protocols": [
+        "TIA-568",
+        "OPC UA"
+      ],
+      "supplier": "https://example.org/parties/connectivity-provider",
+      "coverage": "within 30 m of the bay 2 hub"
+    },
+    {
+      "id": "bay-2-crane",
+      "class": "lifting",
+      "direction": "supply",
+      "rating": {
+        "capacity": {
+          "value": 16000,
+          "uom": "KGM"
+        }
+      },
+      "supplier": "https://example.org/parties/site-owner"
+    }
+  ]
+}

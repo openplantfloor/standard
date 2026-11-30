@@ -2,8 +2,8 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.openplantfloor.org/standard/placement.schema.json",
   "title": "Placement",
-  "version": "0.1.0",
-  "description": "Where equipment stands: a frame -- a floor or a cell -- with its origin and extent, and each piece of equipment positioned and turned in it. Each position is the equipment's footprint origin in the frame, each coordinate a length; each turn is a yaw about the frame's vertical axis. A placement is one possible layout; an alternative layout is another placement record.",
+  "version": "0.2.0",
+  "description": "Where equipment stands: a frame -- a floor or a cell -- with its origin and extent, and each piece of equipment positioned and turned in it. Each position is the equipment's footprint origin in the frame, each coordinate a length; each turn is a yaw about the frame's vertical axis. A placement is one possible layout; an alternative layout is another placement record. A placement also states the services its site supplies to the equipment placed on it, and receives from it, and who supplies each (0.2.0): with the configurations placed on it, it is what a coupling check reads to find every interface a site cannot meet.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -74,6 +74,13 @@
         "$ref": "#/definitions/placed"
       }
     },
+    "services": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/service"
+      },
+      "description": "What the site supplies to the equipment placed on it, and what it receives from it: each an interface class a configuration's interface also names, rated in that class's own rating vocabulary, with the party that supplies or receives it. Money-free: no price, rate or commercial term."
+    },
     "evidence": {
       "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/evidence"
     },
@@ -105,6 +112,64 @@
         },
         "notes": {
           "type": "string"
+        }
+      }
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "class",
+        "direction",
+        "supplier"
+      ],
+      "description": "One service of the site: the interface class it serves, whether the site supplies it to the placed equipment (supply: power, water, air, gas, data, controls, lifting, structure) or receives it from them (receive: sanitary, vent, condensate, extraction, hvac exhaust), what it can carry, and who supplies or receives it.",
+      "properties": {
+        "id": {
+          "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier"
+        },
+        "class": {
+          "$ref": "https://schemas.openplantfloor.org/standard/configuration.schema.json#/definitions/interface/properties/class"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "supply",
+            "receive"
+          ]
+        },
+        "rating": {
+          "$ref": "https://schemas.openplantfloor.org/standard/configuration.schema.json#/definitions/interface/properties/rating",
+          "description": "What the service can carry, in its class's rating vocabulary: for a supply, the most it delivers (apparentPower, flow, capacity) and the range it holds (voltage, phases, frequency, pressureMin, pressureMax); for a receive, the most it takes (flow, size)."
+        },
+        "protocols": {
+          "$ref": "https://schemas.openplantfloor.org/standard/configuration.schema.json#/definitions/interface/properties/protocols"
+        },
+        "connector": {
+          "$ref": "https://schemas.openplantfloor.org/standard/configuration.schema.json#/definitions/interface/properties/connector"
+        },
+        "codeStandards": {
+          "$ref": "https://schemas.openplantfloor.org/standard/configuration.schema.json#/definitions/interface/properties/codeStandards"
+        },
+        "supplier": {
+          "type": "string",
+          "format": "uri",
+          "description": "The party that supplies or receives the service, by URI: the site owner, the host, a utility, a general contractor or a connectivity provider."
+        },
+        "coverage": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where on the site the service reaches, in words: for example bays 1 to 4, or within 30 m of the hub."
+        },
+        "evidence": {
+          "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/evidence"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/source"
+          }
         }
       }
     }

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.16.0
+
+Additions only; every 0.15.1 record validates unchanged.
+
+- `standard/placement` 0.2.0 adds `services`: what a site supplies to the equipment placed on it and receives from it, and who supplies each. A service names an interface class (the configuration's interface classes, by reference), a direction (`supply` or `receive`), its rating in the class's own vocabulary, its protocols, connector and code standards, the supplying party by URI, its coverage and its evidence. A service carries no price or commercial term.
+- The check reads a placement with the configurations placed on it and names every interface the site cannot meet (`scripts/coupling.mjs`): power at the voltage, phases and frequency drawn, and at least the apparent power drawn; water, air and gas at the pressure needed and at least the flow drawn; lifting and structure that carry the load; data and controls sharing a protocol; and a receiving service for every egress (sanitary, vent, condensate, hvac exhaust, extraction).
+- The check refuses:
+  - a service with no supplier, a class outside the interface classes, or a price;
+  - a rating field outside its class's vocabulary;
+  - a 480 V three-phase need on a 208 V service, a three-phase need on a single-phase service, and more power drawn than supplied;
+  - an air need above the service's pressure, and more air drawn than supplied;
+  - an extraction egress with nowhere to go, a load the site's lifting cannot carry, a data link sharing no protocol with the site, and a required interface no service supplies.
+- Example: bay 2 of a shop, with the kitting cell placed on it and the five services the bay supplies or receives.
+
 ## 0.15.1
 
 Description only; every 0.15.0 record validates unchanged.
