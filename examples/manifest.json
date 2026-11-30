@@ -316,6 +316,10 @@
     {
       "example": "examples/simulation-study.bend-line.json",
       "schema": "standard/simulation-study.schema.json"
+    },
+    {
+      "example": "examples/placement.cell-bay-2.json",
+      "schema": "standard/placement.schema.json"
     }
   ]
 }

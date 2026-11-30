@@ -2,6 +2,7 @@
 // canonical formatting, $id equals the served URL, closure (no $ref leaves schemas.openplantfloor.org),
 // every schema compiles under draft-07, every example and edition record validates, public text
 // names only the standard and the published standards it maps, and no published version changes.
+import { couplingFindings, vocabularyProblems } from './coupling.mjs';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import { existsSync, readdirSync, statSync } from 'node:fs';
@@ -498,6 +499,43 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
   const base = cfgs.find((c) => (c.interfaces || []).some((i) => i.class === 'compressed_air'));
   if (cs && base && cs({ ...base, interfaces: base.interfaces.map((i) => (i.class === 'compressed_air' ? { ...i, filtration: undefined } : i)).map((i) => JSON.parse(JSON.stringify(i))) })) fail('standard/configuration.schema.json', 'accepts compressed air with no filtration class');
   if (cs && base && cs({ ...base, interfaces: base.interfaces.map((i) => (i.class === 'electrical' ? { ...i, rating: { phases: 3 } } : i)) })) fail('standard/configuration.schema.json', 'accepts a power interface with no voltage');
+}
+
+// 4l. A placement's services are rated in their class's own vocabulary and name who supplies them, and a site meets the
+// connection plate of every configuration placed on it (coupling.mjs): power at the voltage, phases and frequency drawn
+// and enough of it, water, air and gas at the pressure needed and enough of it, lifting and structure that carry the
+// load, and somewhere for every egress to go. Each rule is proven on a seeded defect.
+{
+  const of = (schema) => manifest.filter((e) => e.schema === schema && existsSync(join(ROOT, e.example))).map((e) => ({ rel: e.example, doc: load(e.example) }));
+  const configurations = new Map(of('standard/configuration.schema.json').map(({ doc }) => [`${doc.configurationId}@${doc.version}`, doc]));
+  const equipment = new Map(of('standard/equipment-capability.schema.json').map(({ doc }) => [doc.equipmentId, doc]));
+  const placements = of('standard/placement.schema.json');
+  for (const { rel, doc } of placements) for (const f of couplingFindings(doc, configurations, equipment)) fail(rel, f.problem);
+  const withServices = placements.find(({ doc }) => (doc.services || []).length)?.doc;
+  if (!withServices) fail('examples', 'no placement states its services, so the coupling rules are unproven');
+  const swap = (cls, edit) => ({ ...withServices, services: withServices.services.map((s) => (s.class === cls ? edit(JSON.parse(JSON.stringify(s))) : s)) });
+  const findings = (doc) => couplingFindings(doc, configurations, equipment);
+  const seeded = withServices && [
+    ['a 480 V three-phase need on a 208 V service', findings(swap('electrical', (s) => ({ ...s, rating: { ...s.rating, voltage: { value: 208, uom: 'VLT' } } })))],
+    ['a three-phase need on a single-phase service', findings(swap('electrical', (s) => ({ ...s, rating: { ...s.rating, phases: 1 } })))],
+    ['more power drawn than the site supplies', findings(swap('electrical', (s) => ({ ...s, rating: { ...s.rating, apparentPower: { value: 5, uom: 'KVA' } } })))],
+    ['an air need above the service\'s pressure', findings(swap('compressed_air', (s) => ({ ...s, rating: { ...s.rating, pressureMin: { value: 2, uom: 'BAR' }, pressureMax: { value: 4, uom: 'BAR' } } })))],
+    ['more air drawn than the site supplies', findings(swap('compressed_air', (s) => ({ ...s, rating: { ...s.rating, flow: { value: 100, numerator: 'LTR', denominator: 'MIN' } } })))],
+    ['an extraction egress with nowhere to go', findings({ ...withServices, services: withServices.services.filter((s) => s.class !== 'extraction') })],
+    ['a load the site\'s lifting cannot carry', findings(swap('lifting', (s) => ({ ...s, rating: { capacity: { value: 1000, uom: 'KGM' } } })))],
+    ['a data link sharing no protocol with the site', findings(swap('data', (s) => ({ ...s, protocols: ['PROFINET'] })))],
+    ['a required interface no service supplies', findings({ ...withServices, services: withServices.services.filter((s) => s.class !== 'compressed_air') })],
+    ['a rating field outside its class\'s vocabulary', vocabularyProblems({ class: 'compressed_air', rating: { voltage: { value: 480, uom: 'VLT' } } }, 'seeded')],
+  ];
+  for (const [what, problems] of seeded || []) if (!problems || !problems.length) fail('scripts/check.mjs', `accepts ${what}`);
+  const pl = ajv.getSchema(idOf('standard/placement.schema.json'));
+  const svc = withServices?.services[0];
+  if (pl && svc) {
+    const { supplier, ...noSupplier } = svc;
+    if (pl({ ...withServices, services: [noSupplier] })) fail('standard/placement.schema.json', 'accepts a service with no supplier');
+    if (pl({ ...withServices, services: [{ ...svc, class: 'steam' }] })) fail('standard/placement.schema.json', 'accepts a service naming a class outside the interface classes');
+    if (pl({ ...withServices, services: [{ ...svc, price: { value: 1, uom: 'USD' } }] })) fail('standard/placement.schema.json', 'accepts a price on a service');
+  }
 }
 
 // 5. Public text names the standard and the published standards it maps, nothing internal to any steward.
