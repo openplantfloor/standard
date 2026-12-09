@@ -1,0 +1,74 @@
+{
+  "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+  "jobOrderId": "flow-3:order-0201",
+  "issuedAt": "2026-11-04T15:00:00Z",
+  "flowRef": "flow-3",
+  "partRef": "shop-1:part:offset-1in",
+  "definition": {
+    "recordId": "shop-1:part:offset-1in",
+    "version": "1.0.0",
+    "releaseRef": "shop-1:release:offset-1in:r1"
+  },
+  "quantity": {
+    "value": 12,
+    "uom": "H87"
+  },
+  "dueAt": "2026-11-06T16:00:00Z",
+  "operations": [
+    {
+      "sequence": 1,
+      "process": "saw-cut",
+      "operation": "Cut 1 in EMT to length",
+      "parameters": [
+        {
+          "name": "material",
+          "values": [
+            "emt"
+          ]
+        },
+        {
+          "name": "outer-diameter",
+          "min": 29.5,
+          "max": 29.6,
+          "uom": "MMT"
+        }
+      ],
+      "materials": [
+        {
+          "material": "EMT conduit 1 in trade size, 10 ft",
+          "quantity": {
+            "value": 12,
+            "uom": "H87"
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 2,
+      "process": "tube-bend",
+      "operation": "bend a 1 in offset: two bends",
+      "equipmentRef": "shop-1:bender-01",
+      "parameters": [
+        {
+          "name": "outer-diameter",
+          "min": 29.5,
+          "max": 29.6,
+          "uom": "MMT"
+        }
+      ]
+    },
+    {
+      "sequence": 3,
+      "process": "measure",
+      "operation": "Check the offset",
+      "parameters": [
+        {
+          "name": "offset",
+          "min": 148,
+          "max": 152,
+          "uom": "MMT"
+        }
+      ]
+    }
+  ]
+}

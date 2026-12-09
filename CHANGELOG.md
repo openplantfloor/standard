@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.17.0
+
+Additions only; every 0.16.0 record validates unchanged.
+
+- `standard/job-order` 0.4.0 adds four optional properties, all by reference:
+  - `definition`: the part or assembly record the order makes, at one version (`recordId`, `version`), and the release that issued that version for making (`releaseRef`). The shape is `definitions/definitionAtVersion`. Models, drawings and requirement files are read from the release; an order carries no file.
+  - `supersedes`: the order this one replaces, by its identifier. An order is never edited: a change to the work is a new order naming the one it replaces. An order that supersedes another with a quantity of 0 withdraws it.
+  - `issuedAt`: when the flow issued the order.
+  - `items`: the units the order makes, one entry each, by `itemId`, with `placeRef` (the placed element's own record identifier, one identifier across the order, its job response and the unit's inspection) and, for a variant, the unit's own `definition`.
+- An order carries no value a record holds: a unit's values are read from its definition's occurrences at the version named and from its placed element. A measure operation's min and max are the limits rendered from the released specification limit the release carries.
+- The job response is unchanged.
+- The check refuses:
+  - an order whose items count differs from `quantity.value` (when items are present, the number of items equals `quantity.value`; the schema cannot state this);
+  - an order carrying a file, a range with no unit, an item with no identifier, an item carrying values of its own, a definition with no version, and a replaced order named by anything but an identifier.
+- Examples: a trapeze order as a 0.3.0 order states it; the same order at its definition and release with two units and where each goes; the order that replaces it; the order that withdraws that one; and an order for a 1 in EMT conduit offset at its definition.
+
 ## 0.16.0
 
 Additions only; every 0.15.1 record validates unchanged.

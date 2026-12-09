@@ -22,7 +22,7 @@ An open standard for the plant floor: what a machine can do, how long its work t
 | `standard/placement.schema.json` | Where equipment stands: a floor or cell frame and each machine's position and yaw in it, as lengths and angles. One placement is one layout. |
 | `standard/kpi-definition.schema.json` and `standard/kpi-value.schema.json` | A key performance indicator after ISO 22400-2 (formula, elements, unit, range, trend, scope level), and one measured, simulated or estimated value of it. |
 | `standard/comparison.schema.json` | A simulated figure against a measured one for one metric under stated conditions: error, ratio, the rule it is held to and its verdict. |
-| `standard/job-order.schema.json` | Work asked of the plant floor: operations in order, quantity, the work's parameters, when it is due. |
+| `standard/job-order.schema.json` | Work asked of the plant floor: operations in order, quantity, the work's parameters, when it is due; the released definition it makes, the order it replaces, and each unit with where it goes. |
 | `standard/job-response.schema.json` | What the plant floor returned: per operation, the equipment, the quantity made and scrapped, the time taken. |
 | `standard/common.schema.json` | The definitions the others share: identifiers, processes, parameters, quantities, evidence grades, sources. |
 | `standard/extensions/` | One schema per equipment class -- robot, cell, laser-source, press-brake, tube-bender, plate-roll, machining-center, turning-center, saw, measuring-machine, welding, air-supply, gas-supply -- each naming the processes it applies to. |

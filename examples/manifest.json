@@ -320,6 +320,26 @@
     {
       "example": "examples/placement.cell-bay-2.json",
       "schema": "standard/placement.schema.json"
+    },
+    {
+      "example": "examples/job-order.trapeze-001-as-0.3.0.json",
+      "schema": "standard/job-order.schema.json"
+    },
+    {
+      "example": "examples/job-order.trapeze-001.json",
+      "schema": "standard/job-order.schema.json"
+    },
+    {
+      "example": "examples/job-order.trapeze-001-superseding.json",
+      "schema": "standard/job-order.schema.json"
+    },
+    {
+      "example": "examples/job-order.trapeze-001-withdrawn.json",
+      "schema": "standard/job-order.schema.json"
+    },
+    {
+      "example": "examples/job-order.conduit-offset-1in.json",
+      "schema": "standard/job-order.schema.json"
     }
   ]
 }
