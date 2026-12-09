@@ -1,9 +1,9 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "title": "Job order",
-  "description": "Work a flow asks of a plant floor: the operations in order, the quantity, the parameters of the work, and when it is due. A job order is matched to equipment by its parameters; the shop answers with a job response.",
+  "description": "Work a flow asks of a plant floor: the operations in order, the quantity, the parameters of the work, and when it is due. A job order is matched to equipment by its parameters; the shop answers with a job response. An order may also name the released definition it makes (definition), the order it replaces (supersedes), when it was issued (issuedAt), and each unit it makes with where that unit goes (items). An order is never edited: a change to the work is a new order naming the one it replaces, and an order that supersedes another with a quantity of 0 withdraws it. An order carries no value a record holds: a unit's values are read from its definition's occurrences at the version named and from its placed element, not carried in the order.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,6 +19,19 @@
     "jobOrderId": {
       "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier"
     },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the flow issued the order. Orders for the same work are ordered by it."
+    },
+    "supersedes": {
+      "allOf": [
+        {
+          "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier"
+        }
+      ],
+      "description": "The order this one replaces, by its jobOrderId. An order is never edited: a change to the work is a new order naming the one it replaces. An order that supersedes another with a quantity of 0 withdraws it and makes nothing. Whether the replaced order had started is read from its job response."
+    },
     "flowRef": {
       "type": "string",
       "description": "The flow or project the order belongs to."
@@ -27,12 +40,55 @@
       "type": "string",
       "description": "The part or assembly the order makes."
     },
+    "definition": {
+      "allOf": [
+        {
+          "$ref": "https://schemas.openplantfloor.org/standard/job-order.schema.json#/definitions/definitionAtVersion"
+        }
+      ],
+      "description": "The definition the order makes, at one version: the record of the part or assembly and, where a release governs it, that release. Models, drawings and requirement files are read from the release by digest; an order carries no file. A unit's values (lengths, bends, the values of each occurrence) are read from this record's occurrences at this version, not carried in the order."
+    },
     "quantity": {
       "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/quantity"
     },
     "dueAt": {
       "type": "string",
       "format": "date-time"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The units the order makes, one entry each, when units differ or go to different places. When items are present, the number of entries equals quantity.value. Absent, the order makes quantity identical units. An item carries no values: a unit's values are read from its definition's occurrences and from its placed element.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "itemId"
+        ],
+        "properties": {
+          "itemId": {
+            "allOf": [
+              {
+                "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier"
+              }
+            ],
+            "description": "The unit's identifier, unique within the order's issuer. It is what a mark or label operation puts on the unit and what the job response and later records name."
+          },
+          "placeRef": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Where the unit goes: the placed element's own record identifier. It is one identifier across the order, its job response and the unit's inspection, and the values set for that place are the placed element's. Kitting groups by it."
+          },
+          "definition": {
+            "allOf": [
+              {
+                "$ref": "https://schemas.openplantfloor.org/standard/job-order.schema.json#/definitions/definitionAtVersion"
+              }
+            ],
+            "description": "The unit's own record at its version, when units are made from different records (a variant per place). Absent, the unit is made from the order's definition."
+          }
+        }
+      }
     },
     "operations": {
       "type": "array",
@@ -60,7 +116,7 @@
             "items": {
               "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/parameter"
             },
-            "description": "The work's parameters, matched against equipment capability inputs."
+            "description": "The work's parameters, matched against equipment capability inputs. On a measure operation, each parameter's min and max are the limits rendered from the released specification limit that the release named by the order's definition carries, not typed by hand."
           },
           "equipmentRef": {
             "allOf": [
@@ -87,6 +143,34 @@
           }
         ]
       }
+    }
+  },
+  "definitions": {
+    "definitionAtVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recordId",
+        "version"
+      ],
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The part or assembly record, by its identifier."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The record's version: its own version number, a commit, or sha256:<hex> of the record file."
+        },
+        "releaseRef": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The release that issued this version for making, by its identifier. It carries the specification limits a measure operation's limits are rendered from."
+        }
+      },
+      "description": "A part or assembly record at one version, and the release that issued it for making."
     }
   }
 }

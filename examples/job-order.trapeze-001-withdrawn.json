@@ -1,0 +1,133 @@
+{
+  "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+  "jobOrderId": "flow-2:order-0103",
+  "issuedAt": "2026-11-02T21:00:00Z",
+  "supersedes": "flow-2:order-0102",
+  "flowRef": "flow-2",
+  "partRef": "shop-1:assembly:trapeze-001",
+  "definition": {
+    "recordId": "shop-1:assembly:trapeze-001",
+    "version": "1.1.0",
+    "releaseRef": "shop-1:release:trapeze-001:r2"
+  },
+  "quantity": {
+    "value": 0,
+    "uom": "SET"
+  },
+  "dueAt": "2026-11-03T16:30:00Z",
+  "operations": [
+    {
+      "sequence": 1,
+      "process": "handle",
+      "operation": "Load one bar of strut or threaded rod to the saw or shear",
+      "equipmentRef": "shop-1:strut-storage"
+    },
+    {
+      "sequence": 2,
+      "process": "saw-cut",
+      "operation": "Cut one strut channel to length",
+      "equipmentRef": "shop-1:strut-saw",
+      "parameters": [
+        {
+          "name": "length",
+          "max": 600,
+          "uom": "MMT"
+        }
+      ],
+      "materials": [
+        {
+          "material": "strut channel 41 x 41 mm",
+          "quantity": {
+            "value": 1,
+            "uom": "H87"
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 3,
+      "process": "other",
+      "processGroup": "separating",
+      "operation": "Shear threaded rod drops",
+      "equipmentRef": "shop-1:rod-shear",
+      "parameters": [
+        {
+          "name": "length",
+          "max": 600,
+          "uom": "MMT"
+        }
+      ],
+      "materials": [
+        {
+          "material": "threaded rod M10",
+          "quantity": {
+            "value": 2,
+            "uom": "H87"
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 4,
+      "process": "mark",
+      "operation": "Mark one kit's parts with the unit's identifier",
+      "equipmentRef": "shop-1:marker-01"
+    },
+    {
+      "sequence": 5,
+      "process": "assemble",
+      "operation": "Assemble one trapeze kit",
+      "equipmentRef": "shop-1:cell:0001",
+      "materials": [
+        {
+          "material": "hex nut M10",
+          "quantity": {
+            "value": 4,
+            "uom": "H87"
+          }
+        },
+        {
+          "material": "square washer M10",
+          "quantity": {
+            "value": 4,
+            "uom": "H87"
+          }
+        }
+      ]
+    },
+    {
+      "sequence": 6,
+      "process": "measure",
+      "operation": "Check cut lengths",
+      "parameters": [
+        {
+          "name": "channel-length",
+          "min": 449,
+          "max": 451,
+          "uom": "MMT"
+        },
+        {
+          "name": "rod-length",
+          "min": 427,
+          "max": 429,
+          "uom": "MMT"
+        }
+      ]
+    },
+    {
+      "sequence": 7,
+      "process": "kit",
+      "operation": "Kit and pack one trapeze by the place it goes",
+      "equipmentRef": "shop-1:kitting-01",
+      "materials": [
+        {
+          "material": "drop-in anchor M10",
+          "quantity": {
+            "value": 2,
+            "uom": "H87"
+          }
+        }
+      ]
+    }
+  ]
+}

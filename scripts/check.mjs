@@ -538,6 +538,36 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
   }
 }
 
+// 4m. A job order's units hold together: when an order lists its items, it lists one per unit, so the number of items
+// equals quantity.value (a rule the schema cannot state). The schema refuses an order carrying a file, a range with no
+// unit, an item with no identifier or carrying values of its own, a definition with no version, and a replaced order
+// named by anything but an identifier. Each rule is proven on a seeded defect.
+{
+  const orders = manifest.filter((e) => e.schema === 'standard/job-order.schema.json' && existsSync(join(ROOT, e.example))).map((e) => ({ rel: e.example, doc: load(e.example) }));
+  const itemProblems = (o) => (Array.isArray(o.items) && o.items.length !== o.quantity?.value ? [`${o.jobOrderId}: lists ${o.items.length} item(s) for a quantity of ${o.quantity?.value}`] : []);
+  for (const { rel, doc } of orders) for (const p of itemProblems(doc)) fail(rel, p);
+  const withItems = orders.find(({ doc }) => (doc.items || []).length && doc.definition)?.doc;
+  if (!withItems) fail('examples', 'no job order lists its items at a definition, so the job order rules are unproven');
+  if (!orders.some(({ doc }) => doc.supersedes && doc.quantity.value === 0)) fail('examples', 'no job order withdraws another, so a withdrawal is unshown');
+  const copy = (o) => JSON.parse(JSON.stringify(o));
+  if (withItems && !itemProblems({ ...withItems, quantity: { ...withItems.quantity, value: withItems.items.length + 1 } }).length) fail('scripts/check.mjs', 'accepts an order whose items count differs from its quantity');
+  const jo = ajv.getSchema(idOf('standard/job-order.schema.json'));
+  if (jo && withItems) {
+    const measure = (o) => { const c = copy(o); const op = c.operations.find((x) => x.process === 'measure'); op.parameters = [{ name: op.parameters[0].name, min: op.parameters[0].min }]; return c; };
+    const { itemId, ...noId } = withItems.items[0];
+    const { version, ...noVersion } = withItems.definition;
+    const refused = [
+      ['an order carrying a file', { ...withItems, files: ['trapeze-001.step'] }],
+      ['a range with no unit', measure(withItems)],
+      ['an item with no identifier', { ...withItems, items: [noId, ...withItems.items.slice(1)] }],
+      ['an item carrying values of its own', { ...withItems, items: [{ ...withItems.items[0], parameters: [{ name: 'length', values: [300], uom: 'MMT' }] }, ...withItems.items.slice(1)] }],
+      ['a definition with no version', { ...withItems, definition: noVersion }],
+      ['a replaced order named by anything but an identifier', { ...withItems, supersedes: 'ORDER 0101' }],
+    ];
+    for (const [what, doc] of refused) if (jo(doc)) fail('standard/job-order.schema.json', `accepts ${what}`);
+  }
+}
+
 // 5. Public text names the standard and the published standards it maps, nothing internal to any steward.
 const FORBIDDEN = [
   [/\bd-\d{4}-\d\d-\d\d-[a-z0-9-]+/, 'an internal deliverable or decision id'],
