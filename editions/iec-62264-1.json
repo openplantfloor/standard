@@ -25,6 +25,15 @@
       "fields": [
         "scopeLevel"
       ]
+    },
+    {
+      "schema": "standard/job-order.schema.json",
+      "fields": [
+        "jobOrderId",
+        "dueAt",
+        "quantity",
+        "operations"
+      ]
     }
   ],
   "verified": {

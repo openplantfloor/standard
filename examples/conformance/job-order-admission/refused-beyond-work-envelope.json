@@ -1,0 +1,198 @@
+{
+  "description": "Refused: the part is beyond the named equipment's work envelope (scenario S3b). The channel c1 is 550 MMT long; the robot cell's work envelope is 500 mm long (lengthMm 500). A part's length meets lengthMm. The refusal names the cell and the envelope dimension.",
+  "source": "Sample data for the conformance case; every figure is illustrative.",
+  "order": {
+    "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+    "jobOrderId": "flow-3:order-0201",
+    "issuedAt": "2026-11-10T17:00:00Z",
+    "partRef": "shop-1:assembly:trapeze-002",
+    "definition": {
+      "recordId": "shop-1:assembly:trapeze-002",
+      "version": "1.0.0",
+      "releaseRef": "shop-1:release:trapeze-002:r1"
+    },
+    "quantity": {
+      "value": 1,
+      "uom": "SET"
+    },
+    "dueAt": "2026-11-12T16:30:00Z",
+    "operations": [
+      {
+        "sequence": 1,
+        "process": "saw-cut",
+        "operation": "Cut the channel and the rods to length",
+        "equipmentRef": "shop-1:strut-saw"
+      },
+      {
+        "sequence": 2,
+        "process": "assemble",
+        "operation": "Assemble the trapeze in the robot cell",
+        "equipmentRef": "shop-1:robot-cell"
+      },
+      {
+        "sequence": 3,
+        "process": "measure",
+        "operation": "Check cut lengths",
+        "parameters": [
+          {
+            "name": "channel-length",
+            "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+            "limitRef": {
+              "recordId": "shop-1:limits:trapeze-002:r1",
+              "target": {
+                "occurrenceId": "c1",
+                "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+              }
+            },
+            "uom": "MMT",
+            "min": 549,
+            "max": 551
+          },
+          {
+            "name": "rod-length",
+            "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+            "limitRef": {
+              "recordId": "shop-1:limits:trapeze-002:r1",
+              "target": {
+                "occurrenceId": "r1",
+                "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+              }
+            },
+            "uom": "MMT",
+            "min": 427,
+            "max": 429
+          },
+          {
+            "name": "rod-length",
+            "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+            "limitRef": {
+              "recordId": "shop-1:limits:trapeze-002:r1",
+              "target": {
+                "occurrenceId": "r2",
+                "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+              }
+            },
+            "uom": "MMT",
+            "min": 427,
+            "max": 429
+          }
+        ]
+      }
+    ]
+  },
+  "definition": {
+    "recordId": "shop-1:assembly:trapeze-002",
+    "version": "1.0.0",
+    "dimensions": [
+      {
+        "occurrence": "c1",
+        "dimension": "length",
+        "name": "channel-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 550,
+          "uom": "MMT"
+        }
+      },
+      {
+        "occurrence": "r1",
+        "dimension": "length",
+        "name": "rod-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 428,
+          "uom": "MMT"
+        }
+      }
+    ]
+  },
+  "limits": [
+    {
+      "recordId": "shop-1:limits:trapeze-002:r1",
+      "target": {
+        "occurrenceId": "c1",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+      },
+      "name": "channel-length",
+      "uom": "MMT",
+      "min": 549,
+      "max": 551
+    },
+    {
+      "recordId": "shop-1:limits:trapeze-002:r1",
+      "target": {
+        "occurrenceId": "r1",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+      },
+      "name": "rod-length",
+      "uom": "MMT",
+      "min": 427,
+      "max": 429
+    },
+    {
+      "recordId": "shop-1:limits:trapeze-002:r1",
+      "target": {
+        "occurrenceId": "r2",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+      },
+      "name": "rod-length",
+      "uom": "MMT",
+      "min": 427,
+      "max": 429
+    }
+  ],
+  "equipment": [
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:strut-saw",
+      "name": "Strut saw",
+      "processes": [
+        {
+          "process": "saw-cut",
+          "inputs": [
+            {
+              "name": "length",
+              "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+              "uom": "MMT",
+              "min": 50,
+              "max": 3000
+            }
+          ]
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 6000
+      }
+    },
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:robot-cell",
+      "name": "Robot cell",
+      "processes": [
+        {
+          "process": "assemble"
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 500,
+        "widthMm": 400,
+        "heightMm": 300
+      }
+    }
+  ],
+  "expected": {
+    "outcome": "refused",
+    "refusals": [
+      {
+        "cause": "beyond-work-envelope",
+        "operation": 2,
+        "subject": {
+          "equipment": "shop-1:robot-cell",
+          "envelope": "lengthMm",
+          "dimension": "length",
+          "occurrence": "c1"
+        }
+      }
+    ]
+  }
+}

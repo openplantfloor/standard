@@ -340,6 +340,14 @@
     {
       "example": "examples/job-order.conduit-offset-1in.json",
       "schema": "standard/job-order.schema.json"
+    },
+    {
+      "example": "editions/opc-10031-4.json",
+      "schema": "standard/standard-edition.schema.json"
+    },
+    {
+      "example": "editions/mesa-b2mml.json",
+      "schema": "standard/standard-edition.schema.json"
     }
   ]
 }

@@ -1,0 +1,137 @@
+{
+  "description": "Admitted: a band held to a deviation limit. The release limits rod r1's length as a deviation from its nominal (definedAsLimit false, min -1 MMT, max 1 MMT); the definition states r1's length as 428 MMT. The limit renders as absolute bounds, the nominal plus each bound, 427 to 429 MMT, and the band (427 to 429 MMT) lies inside them. The band carries the rendered bounds, never the deviation.",
+  "source": "Sample data for the conformance case; every figure is illustrative.",
+  "order": {
+    "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+    "jobOrderId": "flow-3:order-0401",
+    "issuedAt": "2026-11-10T17:00:00Z",
+    "partRef": "shop-1:assembly:trapeze-004",
+    "definition": {
+      "recordId": "shop-1:assembly:trapeze-004",
+      "version": "1.0.0",
+      "releaseRef": "shop-1:release:trapeze-004:r1"
+    },
+    "quantity": {
+      "value": 1,
+      "uom": "SET"
+    },
+    "dueAt": "2026-11-12T16:30:00Z",
+    "operations": [
+      {
+        "sequence": 1,
+        "process": "saw-cut",
+        "operation": "Cut the rods to length",
+        "equipmentRef": "shop-1:strut-saw"
+      },
+      {
+        "sequence": 2,
+        "process": "assemble",
+        "operation": "Assemble the trapeze in the robot cell",
+        "equipmentRef": "shop-1:robot-cell"
+      },
+      {
+        "sequence": 3,
+        "process": "measure",
+        "operation": "Check cut lengths",
+        "parameters": [
+          {
+            "name": "r1#https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+            "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+            "limitRef": {
+              "recordId": "shop-1:limits:trapeze-004:r1",
+              "target": {
+                "occurrenceId": "r1",
+                "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+              }
+            },
+            "uom": "MMT",
+            "min": 427,
+            "max": 429
+          }
+        ]
+      }
+    ]
+  },
+  "definition": {
+    "recordId": "shop-1:assembly:trapeze-004",
+    "version": "1.0.0",
+    "dimensions": [
+      {
+        "occurrence": "r1",
+        "dimension": "length",
+        "name": "rod-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 428,
+          "uom": "MMT"
+        }
+      }
+    ]
+  },
+  "limits": [
+    {
+      "recordId": "shop-1:limits:trapeze-004:r1",
+      "target": {
+        "occurrenceId": "r1",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+      },
+      "name": "rod-length",
+      "uom": "MMT",
+      "min": -1,
+      "max": 1,
+      "definedAsLimit": false
+    }
+  ],
+  "equipment": [
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:strut-saw",
+      "name": "Strut saw",
+      "processes": [
+        {
+          "process": "saw-cut",
+          "inputs": [
+            {
+              "name": "length",
+              "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+              "uom": "MMT",
+              "min": 50,
+              "max": 3000
+            }
+          ]
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 6000
+      }
+    },
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:robot-cell",
+      "name": "Robot cell",
+      "processes": [
+        {
+          "process": "assemble"
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 600,
+        "widthMm": 400,
+        "heightMm": 300
+      }
+    }
+  ],
+  "expected": {
+    "outcome": "admitted",
+    "heldTo": [
+      {
+        "operation": 3,
+        "parameter": "r1#https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "target": {
+          "occurrenceId": "r1",
+          "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "calls": [
+    {
+      "method": "Cancel",
+      "JobOrderID": "flow-2:order-0101",
+      "Comment": []
+    },
+    {
+      "method": "Store",
+      "JobOrder": {
+        "JobOrderID": "flow-2:order-0102",
+        "EndTime": "2026-11-03T16:30:00Z",
+        "JobOrderParameters": [
+          {
+            "ID": "issuedAt",
+            "Value": "2026-11-02T18:00:00Z"
+          },
+          {
+            "ID": "supersedes",
+            "Value": "flow-2:order-0101"
+          },
+          {
+            "ID": "flowRef",
+            "Value": "flow-2"
+          },
+          {
+            "ID": "definition.version",
+            "Value": "1.1.0"
+          },
+          {
+            "ID": "definition.releaseRef",
+            "Value": "shop-1:release:trapeze-001:r2"
+          },
+          {
+            "ID": "items.1.itemId",
+            "Value": "flow-2:order-0102:t1"
+          },
+          {
+            "ID": "items.1.placeRef",
+            "Value": "site-1:element:0412"
+          },
+          {
+            "ID": "items.2.itemId",
+            "Value": "flow-2:order-0102:t2"
+          },
+          {
+            "ID": "items.2.placeRef",
+            "Value": "site-1:element:0413"
+          },
+          {
+            "ID": "operation.2.length.max",
+            "Value": "600",
+            "EngineeringUnits": "MMT"
+          },
+          {
+            "ID": "operation.3.length.max",
+            "Value": "600",
+            "EngineeringUnits": "MMT"
+          },
+          {
+            "ID": "operation.6.channel-length.min",
+            "Value": "449",
+            "EngineeringUnits": "MMT"
+          },
+          {
+            "ID": "operation.6.channel-length.max",
+            "Value": "451",
+            "EngineeringUnits": "MMT"
+          },
+          {
+            "ID": "operation.6.rod-length.min",
+            "Value": "427",
+            "EngineeringUnits": "MMT"
+          },
+          {
+            "ID": "operation.6.rod-length.max",
+            "Value": "429",
+            "EngineeringUnits": "MMT"
+          }
+        ],
+        "EquipmentRequirements": [
+          {
+            "ID": "shop-1:strut-storage"
+          },
+          {
+            "ID": "shop-1:strut-saw"
+          },
+          {
+            "ID": "shop-1:rod-shear"
+          },
+          {
+            "ID": "shop-1:marker-01"
+          },
+          {
+            "ID": "shop-1:cell:0001"
+          },
+          {
+            "ID": "shop-1:kitting-01"
+          }
+        ],
+        "MaterialRequirements": [
+          {
+            "MaterialDefinitionID": "shop-1:assembly:trapeze-001",
+            "Quantity": "2",
+            "EngineeringUnits": "SET"
+          }
+        ]
+      },
+      "Comment": []
+    }
+  ]
+}

@@ -13,7 +13,8 @@
   "scripts": {
     "check": "node scripts/check.mjs",
     "site": "node scripts/build-site.mjs",
-    "served": "node scripts/check-served.mjs"
+    "served": "node scripts/check-served.mjs",
+    "isa95": "node scripts/isa95.mjs --write"
   },
   "devDependencies": {
     "ajv": "8.20.0",

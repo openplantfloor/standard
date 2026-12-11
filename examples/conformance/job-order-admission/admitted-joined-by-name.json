@@ -1,0 +1,140 @@
+{
+  "description": "Admitted. No record carries a property URI, so bands, limits and inputs join by name, as before common 0.9.0.",
+  "source": "Sample data for the conformance case; every figure is illustrative.",
+  "order": {
+    "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+    "jobOrderId": "flow-3:order-0201",
+    "issuedAt": "2026-11-10T17:00:00Z",
+    "partRef": "shop-1:assembly:trapeze-002",
+    "definition": {
+      "recordId": "shop-1:assembly:trapeze-002",
+      "version": "1.0.0",
+      "releaseRef": "shop-1:release:trapeze-002:r1"
+    },
+    "quantity": {
+      "value": 1,
+      "uom": "SET"
+    },
+    "dueAt": "2026-11-12T16:30:00Z",
+    "operations": [
+      {
+        "sequence": 1,
+        "process": "saw-cut",
+        "operation": "Cut the channel and the rods to length",
+        "equipmentRef": "shop-1:strut-saw"
+      },
+      {
+        "sequence": 2,
+        "process": "assemble",
+        "operation": "Assemble the trapeze in the robot cell",
+        "equipmentRef": "shop-1:robot-cell"
+      },
+      {
+        "sequence": 3,
+        "process": "measure",
+        "operation": "Check cut lengths",
+        "parameters": [
+          {
+            "name": "channel-length",
+            "uom": "MMT",
+            "min": 299,
+            "max": 301
+          },
+          {
+            "name": "rod-length",
+            "uom": "MMT",
+            "min": 427,
+            "max": 429
+          }
+        ]
+      }
+    ]
+  },
+  "definition": {
+    "recordId": "shop-1:assembly:trapeze-002",
+    "version": "1.0.0",
+    "dimensions": [
+      {
+        "occurrence": "c1",
+        "dimension": "length",
+        "name": "length",
+        "value": {
+          "value": 300,
+          "uom": "MMT"
+        }
+      },
+      {
+        "occurrence": "r1",
+        "dimension": "length",
+        "name": "length",
+        "value": {
+          "value": 428,
+          "uom": "MMT"
+        }
+      }
+    ]
+  },
+  "limits": [
+    {
+      "recordId": "shop-1:limits:trapeze-002:r1",
+      "target": {
+        "occurrenceId": "c1"
+      },
+      "name": "channel-length",
+      "uom": "MMT",
+      "min": 299,
+      "max": 301
+    },
+    {
+      "recordId": "shop-1:limits:trapeze-002:r1",
+      "target": {
+        "occurrenceId": "r1"
+      },
+      "name": "rod-length",
+      "uom": "MMT",
+      "min": 427,
+      "max": 429
+    }
+  ],
+  "equipment": [
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:strut-saw",
+      "name": "Strut saw",
+      "processes": [
+        {
+          "process": "saw-cut",
+          "inputs": [
+            {
+              "name": "length",
+              "uom": "MMT",
+              "min": 50,
+              "max": 3000
+            }
+          ]
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 6000
+      }
+    },
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:robot-cell",
+      "name": "Robot cell",
+      "processes": [
+        {
+          "process": "assemble"
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 600,
+        "widthMm": 400,
+        "heightMm": 300
+      }
+    }
+  ],
+  "expected": {
+    "outcome": "admitted"
+  }
+}

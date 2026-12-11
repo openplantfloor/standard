@@ -1,14 +1,56 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.openplantfloor.org/standard/common.schema.json",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "title": "Open Plant Floor common definitions",
-  "description": "Definitions the Open Plant Floor schemas share: identifiers, the processes a machine performs and their DIN 8580 main group, units of measure as UN/CEFACT Recommendation 20 codes, parameters, quantities and masses, energy, how far a machine is automated, the evidence grade a figure carries, and its source.",
+  "description": "Definitions the Open Plant Floor schemas share: identifiers, the processes a machine performs and their DIN 8580 main group, units of measure as UN/CEFACT Recommendation 20 codes, parameters, quantities and masses, energy, how far a machine is automated, the evidence grade a figure carries, and its source, and the one shape that names a record at a version (definitionAtVersion).",
   "definitions": {
     "identifier": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9._-]*(:[a-z0-9][a-z0-9._-]*)*$",
       "description": "A stable identifier within its issuer's namespace, lower case, colon-separated segments (for example shop-1:laser-01)."
+    },
+    "definitionAtVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recordId",
+        "version"
+      ],
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The record, by its identifier."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The record's version: its own version number, a commit, or sha256:<hex> of the record file. A record that states a version of its own is named at that version; one that states none is named by the digest of its file."
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "sha256:<hex> of the bytes read at that version. A record that states what it read (a simulation run's inputs, a study) carries it, so a reader can prove the bytes it reads are the bytes named."
+        },
+        "releaseRef": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The release that issued this version for making, by its identifier, where the record is a released part or assembly definition. It carries the specification limits a measure operation's limits are rendered from."
+        }
+      },
+      "description": "A record at one version: the one shape a record uses to name another at a version. A record that describes structure (a line flow, a configuration, a process timing's equipment and part) may name what it is built from this way, at that record's own version, and then keeps that version until the target's structure changes. A record of what was read (a simulation run) names every record it read this way, with the digest of the bytes read. A job order names the definition it makes this way."
+    },
+    "recordRef": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/identifier"
+        },
+        {
+          "$ref": "#/definitions/definitionAtVersion"
+        }
+      ],
+      "description": "A record named by its identifier, or at one version (definitionAtVersion)."
     },
     "process": {
       "type": "string",
@@ -51,12 +93,21 @@
       "required": [
         "name"
       ],
-      "description": "A named parameter and the range or values it takes. A measured parameter carries its unit of measure; a categorical one (a material, a finish) carries values and no unit. Work is matched to equipment by comparing a job's parameters with a machine's.",
+      "description": "A named parameter and the range or values it takes. A measured parameter carries its unit of measure; a categorical one (a material, a finish) carries values and no unit. Work is matched to equipment by comparing a job's parameters with a machine's. Two parameters name the same property when both carry propertyUri and the URIs are equal; when both carry one and the URIs differ, they are different properties whatever their names; when either has none, they are matched by name. A measure operation's parameter rendered from a specification limit carries limitRef, the limit it was rendered from, and the limit target's propertyUri.",
       "properties": {
         "name": {
           "type": "string",
           "minLength": 1,
           "description": "The parameter, for example thickness, length, outer-diameter, wall-thickness, bend-length, force, material."
+        },
+        "propertyUri": {
+          "type": "string",
+          "format": "uri",
+          "description": "The property's identifier in a published dictionary (a bSDD, ETIM or ECLASS property URI). It is an identifier, not a reference: two parameters with equal URIs name the same property whatever their names."
+        },
+        "limitRef": {
+          "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/limitRef",
+          "description": "The limit a job order's measure operation band was rendered from and is held to. Only a job order's measure operation parameter carries it."
         },
         "uom": {
           "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/uom"
@@ -103,6 +154,72 @@
           }
         }
       ]
+    },
+    "limitRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recordId",
+        "target"
+      ],
+      "description": "A limit in a specification limit record: the record by its recordId, and the limit by its target. No version is stated: it is read through the order's definition and the release that carries the limit record. A job order's measure operation band carries it to name the one limit the band was rendered from and is held to.",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The specification limit record's recordId."
+        },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "occurrenceId"
+          ],
+          "description": "The limit's target as the limit record states it: an occurrence and either one of its parameters, by propertyUri, or one of its bends, by index and field; not both.",
+          "oneOf": [
+            {
+              "required": [
+                "propertyUri"
+              ]
+            },
+            {
+              "required": [
+                "bend"
+              ]
+            }
+          ],
+          "properties": {
+            "occurrenceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "propertyUri": {
+              "type": "string",
+              "format": "uri"
+            },
+            "bend": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "index",
+                "field"
+              ],
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The bend's position in the occurrence's bend list, 1 for the first."
+                },
+                "field": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The bend field, as the limit record's target names it, such as angle or centerlineRadius."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "quantity": {
       "type": "object",

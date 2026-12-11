@@ -1,6 +1,7 @@
 {
   "$schema": "https://schemas.openplantfloor.org/standard/process-timing.schema.json",
   "timingId": "shop-1:timing:bender-01:saddle-3-bend-1in",
+  "version": "1.0.0",
   "equipmentRef": "shop-1:bender-01",
   "partRef": "shop-1:part:saddle-3-bend-1in",
   "process": "tube-bend",

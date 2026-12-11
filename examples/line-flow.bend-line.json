@@ -1,8 +1,12 @@
 {
   "$schema": "https://schemas.openplantfloor.org/standard/line-flow.schema.json",
   "flowId": "shop-1:flow:bend-line:layout-a",
+  "version": "1.0.0",
   "name": "Bend line, one layout",
-  "lineRef": "shop-1:bend-line",
+  "lineRef": {
+    "recordId": "shop-1:bend-line",
+    "version": "1.0.0"
+  },
   "unit": {
     "description": "one cut and bent conduit piece",
     "quantity": {

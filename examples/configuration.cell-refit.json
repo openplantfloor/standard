@@ -19,6 +19,9 @@
   },
   "layoutRef": "shop-1:placement:line-1",
   "lineFlowRefs": [
-    "shop-1:flow:line-2:layout-a"
+    {
+      "recordId": "shop-1:flow:line-2:layout-a",
+      "version": "1.0.0"
+    }
   ]
 }

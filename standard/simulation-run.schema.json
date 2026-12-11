@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.openplantfloor.org/standard/simulation-run.schema.json",
   "title": "Simulation Run",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "One run of a simulation study, reported as the STRESS guidelines ask (Monks et al. 2019): the scenario and how it differs from the base case, the engine and version, the code and inputs it ran (by hash), the input distributions and assumptions, whether it terminates, its warm-up and run length, its replications and how they are combined, its random number streams, when and where it ran; and its results -- each a KPI value with its confidence interval, and per station its utilisation and its blocked and starved shares -- with any time series it wrote (IDTA 02008).",
   "type": "object",
   "additionalProperties": false,
@@ -24,7 +24,7 @@
       "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier"
     },
     "studyRef": {
-      "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier",
+      "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/recordRef",
       "description": "The simulation-study it belongs to."
     },
     "scenario": {
@@ -99,7 +99,24 @@
         "refs": {
           "type": "array",
           "items": {
-            "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier"
+            "oneOf": [
+              {
+                "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier"
+              },
+              {
+                "allOf": [
+                  {
+                    "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/definitionAtVersion"
+                  },
+                  {
+                    "required": [
+                      "digest"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "description": "A record the run read: by its identifier, or at the version it read, with the digest of the bytes read (definitionAtVersion with digest)."
           },
           "description": "The process-timing, requirement and plan records it read."
         }

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://schemas.openplantfloor.org/standard/standard-edition.schema.json",
+  "$id": "https://schemas.openplantfloor.org/editions/mesa-b2mml.json",
+  "standard": {
+    "name": "B2MML, the XML implementation of the ISA-95 models",
+    "identifier": "B2MML",
+    "publisher": "MESA International",
+    "edition": {
+      "number": "0701",
+      "date": "2023"
+    },
+    "status": "current",
+    "url": "https://github.com/MESAInternational/B2MML-BatchML"
+  },
+  "access": {
+    "kind": "free-to-read",
+    "machineReadable": "https://github.com/MESAInternational/B2MML-BatchML/tree/master/Schema"
+  },
+  "usedBy": [
+    {
+      "schema": "standard/job-order.schema.json",
+      "fields": [
+        "jobOrderId",
+        "dueAt",
+        "definition",
+        "partRef",
+        "quantity",
+        "operations",
+        "issuedAt",
+        "supersedes",
+        "flowRef",
+        "items"
+      ]
+    }
+  ],
+  "verified": {
+    "date": "2026-12-09",
+    "sources": [
+      "https://raw.githubusercontent.com/MESAInternational/B2MML-BatchML/master/Schema/B2MML-WorkSchedule.xsd",
+      "https://raw.githubusercontent.com/MESAInternational/B2MML-BatchML/master/Schema/B2MML-Common.xsd",
+      "https://raw.githubusercontent.com/MESAInternational/B2MML-BatchML/master/Schema/B2MML-CoreComponents.xsd",
+      "https://api.github.com/repos/MESAInternational/B2MML-BatchML/releases"
+    ]
+  },
+  "notes": "The schema files state Version 0701; the latest tagged release is V7.00.00 (2020-11-05). Namespace http://www.mesa.org/xml/B2MML. The job order maps to the JobOrder element (JobOrderType: ID, EndTime, JobOrderParameter, EquipmentRequirement, MaterialRequirement), ParameterType (ID, Value, Description), ValueType (ValueString, UnitOfMeasure), OpEquipmentRequirementType (ID, EquipmentID), OpMaterialRequirementType (ID, MaterialDefinitionID, MaterialUse, Quantity) and QuantityValueType (QuantityString, UnitOfMeasure); MaterialUse Produced."
+}

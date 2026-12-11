@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.openplantfloor.org/standard/configuration.schema.json",
   "title": "Configuration",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A versioned configuration of a shop or of a built unit -- a production pod, a volumetric module such as a bathroom pod. A base states what the unit is: its interfaces (what crosses its boundary: power, water, drainage, air and its filtration, gas, extraction, data and controls, fire suppression, structure and lifting), its mass, mass limit, envelope, centre of gravity and lift points, and its materials. A refit names its base at a version and what is fitted into it: equipment by shared definition at a version, its layout and its line flows. A shop is a configuration of the same shape: the equipment it fits and the workflows it runs. A built unit is an equipment record whose definitionRef names a configuration at a version, made by a job order on a shop's workflow. Interfaces follow the port and utility model of the Center for Offsite Construction's Configure-to-Order Interface Standard (CIS), each figure a UN/CEFACT Recommendation 20 quantity or rate. A configuration at a version never changes; a change is a new version.",
   "type": "object",
   "additionalProperties": false,
@@ -356,14 +356,14 @@
       "description": "The equipment fitted, by shared definition."
     },
     "layoutRef": {
-      "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier",
+      "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/recordRef",
       "description": "The placement record laying the fitted equipment out."
     },
     "lineFlowRefs": {
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier"
+        "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/recordRef"
       },
       "description": "The line flows it runs: a unit's one; a shop's workflows."
     }
