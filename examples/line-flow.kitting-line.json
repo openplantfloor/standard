@@ -1,6 +1,7 @@
 {
   "$schema": "https://schemas.openplantfloor.org/standard/line-flow.schema.json",
   "flowId": "shop-1:flow:line-2:layout-a",
+  "version": "1.0.0",
   "name": "Line 2, kitting, one layout",
   "lineRef": "shop-1:line-2",
   "patternRef": "shop-1:flow:kit-cell-pattern",

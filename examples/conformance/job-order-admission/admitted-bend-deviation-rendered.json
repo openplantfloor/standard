@@ -1,0 +1,139 @@
+{
+  "description": "Admitted: a deviation on a bend field. Bend 1's angle is limited as a deviation (definedAsLimit false, min -1 DD, max 1 DD); the definition states bend 1's angle on b1 as 30 DD, read at index 1. The limit renders as 29 to 31 DD, and the band b1#bends/1/angle (29 to 31 DD) lies inside it.",
+  "source": "Sample data for the conformance case; every figure is illustrative.",
+  "order": {
+    "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+    "jobOrderId": "flow-3:order-0413",
+    "issuedAt": "2026-11-04T15:00:00Z",
+    "partRef": "shop-1:part:offset-1in",
+    "definition": {
+      "recordId": "shop-1:part:offset-1in",
+      "version": "1.0.0",
+      "releaseRef": "shop-1:release:offset-1in:r1"
+    },
+    "quantity": {
+      "value": 12,
+      "uom": "H87"
+    },
+    "dueAt": "2026-11-06T16:00:00Z",
+    "operations": [
+      {
+        "sequence": 1,
+        "process": "saw-cut",
+        "operation": "Cut 1 in EMT to length",
+        "equipmentRef": "shop-1:strut-saw"
+      },
+      {
+        "sequence": 2,
+        "process": "tube-bend",
+        "operation": "Bend a 1 in offset: two bends",
+        "equipmentRef": "shop-1:bender-01"
+      },
+      {
+        "sequence": 3,
+        "process": "measure",
+        "operation": "Check the offset",
+        "parameters": [
+          {
+            "name": "b1#bends/1/angle",
+            "limitRef": {
+              "recordId": "shop-1:limits:offset-1in:r1",
+              "target": {
+                "occurrenceId": "b1",
+                "bend": {
+                  "index": 1,
+                  "field": "angle"
+                }
+              }
+            },
+            "uom": "DD",
+            "min": 29,
+            "max": 31
+          }
+        ]
+      }
+    ]
+  },
+  "definition": {
+    "recordId": "shop-1:part:offset-1in",
+    "version": "1.0.0",
+    "dimensions": [],
+    "bends": [
+      {
+        "occurrence": "b1",
+        "index": 1,
+        "field": "angle",
+        "value": {
+          "value": 30,
+          "uom": "DD"
+        }
+      }
+    ]
+  },
+  "limits": [
+    {
+      "recordId": "shop-1:limits:offset-1in:r1",
+      "target": {
+        "occurrenceId": "b1",
+        "bend": {
+          "index": 1,
+          "field": "angle"
+        }
+      },
+      "uom": "DD",
+      "min": -1,
+      "max": 1,
+      "definedAsLimit": false
+    }
+  ],
+  "equipment": [
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:strut-saw",
+      "name": "Strut saw",
+      "processes": [
+        {
+          "process": "saw-cut",
+          "inputs": [
+            {
+              "name": "length",
+              "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+              "uom": "MMT",
+              "min": 50,
+              "max": 3000
+            }
+          ]
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 6000
+      }
+    },
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:bender-01",
+      "name": "Conduit bender",
+      "processes": [
+        {
+          "process": "tube-bend"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "admitted",
+    "heldTo": [
+      {
+        "operation": 3,
+        "parameter": "b1#bends/1/angle",
+        "target": {
+          "occurrenceId": "b1",
+          "bend": {
+            "index": 1,
+            "field": "angle"
+          }
+        }
+      }
+    ]
+  }
+}

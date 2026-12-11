@@ -1,0 +1,46 @@
+{
+  "$schema": "https://schemas.openplantfloor.org/standard/standard-edition.schema.json",
+  "$id": "https://schemas.openplantfloor.org/editions/opc-10031-4.json",
+  "standard": {
+    "name": "OPC UA for ISA-95 -- Part 4: Job Control",
+    "identifier": "OPC 10031-4",
+    "publisher": "OPC Foundation",
+    "edition": {
+      "number": "2.00.0",
+      "date": "2024-01-31"
+    },
+    "status": "current",
+    "url": "https://reference.opcfoundation.org/ISA95JOBCONTROL/v200/docs/"
+  },
+  "access": {
+    "kind": "free-to-read",
+    "machineReadable": "https://github.com/OPCFoundation/UA-Nodeset/tree/ISA95-JOBCONTROL-2.0.0-2024-01-31/ISA95-JOBCONTROL"
+  },
+  "usedBy": [
+    {
+      "schema": "standard/job-order.schema.json",
+      "fields": [
+        "jobOrderId",
+        "dueAt",
+        "definition",
+        "partRef",
+        "quantity",
+        "operations",
+        "issuedAt",
+        "supersedes",
+        "flowRef",
+        "items"
+      ]
+    }
+  ],
+  "verified": {
+    "date": "2026-12-09",
+    "sources": [
+      "https://reference.opcfoundation.org/ISA95JOBCONTROL/v200/docs/",
+      "https://reference.opcfoundation.org/ISA95JOBCONTROL/v200/docs/6.2.1",
+      "https://reference.opcfoundation.org/ISA95JOBCONTROL/v200/docs/6.3.4",
+      "https://raw.githubusercontent.com/OPCFoundation/UA-Nodeset/ISA95-JOBCONTROL-2.0.0-2024-01-31/ISA95-JOBCONTROL/opc.ua.isa95-jobcontrol.nodeset2.xml"
+    ]
+  },
+  "notes": "Information model http://opcfoundation.org/UA/ISA95-JOBCONTROL_V2/, version 2.0.0. The job order maps to ISA95JobOrderDataType (JobOrderID, EndTime, JobOrderParameters, EquipmentRequirements, MaterialRequirements), ISA95ParameterDataType (ID, Value, EngineeringUnits), ISA95EquipmentDataType (ID) and ISA95MaterialDataType (MaterialDefinitionID, Quantity, EngineeringUnits), and to the ISA95JobOrderReceiverObjectType methods Store and StoreAndStart (JobOrder, Comment), Cancel and Abort (JobOrderID, Comment). MaterialUse is not set."
+}

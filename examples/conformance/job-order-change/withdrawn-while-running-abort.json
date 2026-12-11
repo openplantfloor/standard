@@ -1,0 +1,80 @@
+{
+  "description": "Sent: a withdrawal (quantity 0) of an order that is running (status in-progress). The withdrawal is the Abort alone; nothing is stored.",
+  "source": "Sample data for the conformance case; every figure is illustrative.",
+  "order": {
+    "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+    "jobOrderId": "flow-4:order-0403",
+    "issuedAt": "2026-11-11T09:00:00Z",
+    "supersedes": "flow-4:order-0401",
+    "partRef": "shop-1:assembly:trapeze-004",
+    "definition": {
+      "recordId": "shop-1:assembly:trapeze-004",
+      "version": "1.0.0",
+      "releaseRef": "shop-1:release:trapeze-004:r1"
+    },
+    "quantity": {
+      "value": 0,
+      "uom": "SET"
+    },
+    "dueAt": "2026-11-12T16:30:00Z",
+    "operations": [
+      {
+        "sequence": 1,
+        "process": "saw-cut",
+        "operation": "Cut the rods to length",
+        "equipmentRef": "shop-1:strut-saw"
+      }
+    ]
+  },
+  "replaced": {
+    "order": {
+      "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+      "jobOrderId": "flow-4:order-0401",
+      "issuedAt": "2026-11-10T17:00:00Z",
+      "partRef": "shop-1:assembly:trapeze-004",
+      "definition": {
+        "recordId": "shop-1:assembly:trapeze-004",
+        "version": "1.0.0",
+        "releaseRef": "shop-1:release:trapeze-004:r1"
+      },
+      "quantity": {
+        "value": 2,
+        "uom": "SET"
+      },
+      "dueAt": "2026-11-12T16:30:00Z",
+      "operations": [
+        {
+          "sequence": 1,
+          "process": "saw-cut",
+          "operation": "Cut the rods to length",
+          "equipmentRef": "shop-1:strut-saw"
+        }
+      ]
+    },
+    "response": {
+      "$schema": "https://schemas.openplantfloor.org/standard/job-response.schema.json",
+      "jobResponseId": "flow-4:response-0401",
+      "jobOrderRef": "flow-4:order-0401",
+      "status": "in-progress",
+      "operations": [
+        {
+          "sequence": 1,
+          "equipmentRef": "shop-1:strut-saw",
+          "made": {
+            "value": 1,
+            "uom": "SET"
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "sent",
+    "calls": [
+      {
+        "method": "Abort",
+        "jobOrderId": "flow-4:order-0401"
+      }
+    ]
+  }
+}

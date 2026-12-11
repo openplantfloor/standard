@@ -1,7 +1,11 @@
 {
   "$schema": "https://schemas.openplantfloor.org/standard/simulation-run.schema.json",
   "runId": "shop-1:run:bend-line:layout-a:base",
-  "studyRef": "shop-1:study:bend-line",
+  "studyRef": {
+    "recordId": "shop-1:study:bend-line",
+    "version": "sha256:1ae4ed77f841991ca14d5053bc79cd4cdf6c04dd47b0cd5393a6f48ee2566832",
+    "digest": "sha256:1ae4ed77f841991ca14d5053bc79cd4cdf6c04dd47b0cd5393a6f48ee2566832"
+  },
   "scenario": {
     "name": "base",
     "description": "The bend line at its part mix, each bend from its part's timing."
@@ -13,9 +17,21 @@
   "inputs": {
     "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
     "refs": [
-      "shop-1:flow:bend-line:layout-a",
-      "shop-1:timing:bender-01:offset-1in",
-      "shop-1:timing:bender-01:saddle-3-bend-1in"
+      {
+        "recordId": "shop-1:flow:bend-line:layout-a",
+        "version": "1.0.0",
+        "digest": "sha256:c6c1e7be66c60956cdd2c2d92fcb948fa02dc57d2d1df3decc7897e3f041a88f"
+      },
+      {
+        "recordId": "shop-1:timing:bender-01:offset-1in",
+        "version": "1.0.0",
+        "digest": "sha256:655d3e06c7741a4c262bf2b49b052f57ff31e0780cb10e88feaa5c99e495ea56"
+      },
+      {
+        "recordId": "shop-1:timing:bender-01:saddle-3-bend-1in",
+        "version": "1.0.0",
+        "digest": "sha256:22d4410c5bdd8fd05b7382041a248f606f7a05ccbcbf5fa2ff6bb704329b067b"
+      }
     ]
   },
   "replications": 10,

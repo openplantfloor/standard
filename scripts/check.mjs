@@ -3,8 +3,11 @@
 // every schema compiles under draft-07, every example and edition record validates, public text
 // names only the standard and the published standards it maps, and no published version changes.
 import { couplingFindings, vocabularyProblems } from './coupling.mjs';
+import { admit, bandName } from './admission.mjs';
+import { FIXTURES, ORDERS, calls, generated, mappingProblems, orderParameters, readFixture, toB2mml } from './isa95.mjs';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { BASE, DRAFT7, ROOT, canonical, editionFiles, idOf, load, read, relOf, schemaFiles } from './lib.mjs';
@@ -12,6 +15,8 @@ import { publishedVersions } from './versions.mjs';
 
 const problems = [];
 const fail = (where, msg) => problems.push(`${where}: ${msg}`);
+// A reference names a record by its identifier, or at one version (common definitionAtVersion): its record is recordId.
+const rid = (ref) => (ref && typeof ref === 'object' ? ref.recordId : ref);
 
 const files = schemaFiles();
 const schemas = Object.fromEntries(files.map((rel) => [rel, load(rel)]));
@@ -70,9 +75,12 @@ for (const rel of files) {
 
 // 4. Examples and edition records: each is listed in examples/manifest.json against the schema it shows, and validates.
 const manifest = load('examples/manifest.json').examples;
+// examples/conformance/ holds conformance cases, each read by its own rule below, not one record of one schema.
+const CONFORMANCE = join(ROOT, 'examples', 'conformance');
 const exampleFiles = (dir) =>
   readdirSync(dir).flatMap((n) => {
     const full = join(dir, n);
+    if (full === CONFORMANCE) return [];
     return statSync(full).isDirectory() ? exampleFiles(full) : n.endsWith('.json') && n !== 'manifest.json' ? [relative(ROOT, full).split(sep).join('/')] : [];
   });
 const listed = new Set(manifest.map((e) => e.example));
@@ -100,12 +108,23 @@ if (common && !uncompiled.has('standard/common.schema.json')) {
     const n = rules.filter((r) => r === p).length;
     if (p === 'other' ? n !== 0 : n !== 1) fail('standard/common.schema.json', `process ${p} has ${n} DIN 8580 group rule(s)`);
   }
+  const EF001438 = 'https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438';
   const def = (name) => ajv.getSchema(`${idOf('standard/common.schema.json')}#/definitions/${name}`);
   const must = [
     ['parameter', { name: 'thickness', max: 3, uom: 'MMT' }, true],
     ['parameter', { name: 'thickness', max: 3, uom: 'mm' }, false],
     ['parameter', { name: 'thickness', max: 3 }, false],
     ['parameter', { name: 'material', values: ['mild-steel'] }, true],
+    ['parameter', { name: 'rod-length', propertyUri: 'https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438', min: 427, max: 429, uom: 'MMT' }, true],
+    ['parameter', { name: 'rod-length', propertyUri: 'EF001438', min: 427, max: 429, uom: 'MMT' }, false],
+    ['parameter', { name: 'channel-length', propertyUri: EF001438, limitRef: { recordId: 'shop-1:limits:trapeze-003:r2', target: { occurrenceId: 'c1', propertyUri: EF001438 } }, min: 200, max: 600, uom: 'MMT' }, true],
+    ['parameter', { name: 'bend-1-angle', limitRef: { recordId: 'shop-1:limits:trapeze-003:r2', target: { occurrenceId: 'r1', bend: { index: 1, field: 'angle' } } }, min: 89, max: 91, uom: 'DD' }, true],
+    ['limitRef', { recordId: 'shop-1:limits:trapeze-003:r2', target: { occurrenceId: 'c1', propertyUri: EF001438, bend: { index: 1, field: 'angle' } } }, false],
+    ['limitRef', { recordId: 'shop-1:limits:trapeze-003:r2', target: { occurrenceId: 'c1' } }, false],
+    ['limitRef', { recordId: 'shop-1:limits:trapeze-003:r2', target: { propertyUri: EF001438 } }, false],
+    ['limitRef', { target: { occurrenceId: 'c1', propertyUri: EF001438 } }, false],
+    ['limitRef', { recordId: 'shop-1:limits:trapeze-003:r2', target: { occurrenceId: 'r1', bend: { index: 0, field: 'angle' } } }, false],
+    ['limitRef', { recordId: 'shop-1:limits:trapeze-003:r2', target: { occurrenceId: 'c1', propertyUri: EF001438, name: 'channel-length' } }, false],
     ['classifiedProcess', { process: 'laser-cut', processGroup: 'separating' }, true],
     ['classifiedProcess', { process: 'laser-cut', processGroup: 'forming' }, false],
     ['automationLevel', { mechanical: 8, scale: 'frohm-2008' }, false],
@@ -205,7 +224,7 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
   const studies = new Set(of('standard/simulation-study.schema.json').map(({ doc }) => doc.studyId));
   const runProblems = (doc) => {
     const out = [];
-    if (!studies.has(doc.studyRef)) out.push(`names study ${doc.studyRef}, which is not a simulation-study`);
+    if (!studies.has(rid(doc.studyRef))) out.push(`names study ${rid(doc.studyRef)}, which is not a simulation-study`);
     for (const o of doc.outputs || []) if (!kpis.has(o.kpiRef)) out.push(`reports ${o.kpiRef}, which is not a kpi-definition`);
     for (const o of doc.outputs || []) if (o.interval && !(o.interval.low <= o.value && o.value <= o.interval.high)) out.push(`reports ${o.kpiRef} ${o.value} outside its interval`);
     return out;
@@ -331,17 +350,17 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
 {
   const of = (schema) => manifest.filter((e) => e.schema === schema && existsSync(join(ROOT, e.example))).map((e) => ({ rel: e.example, doc: load(e.example) }));
   const flows = of('standard/line-flow.schema.json');
-  const lines = new Set(flows.map(({ doc }) => doc.lineRef));
+  const lines = new Set(flows.map(({ doc }) => rid(doc.lineRef)));
   const byFlow = new Map(flows.map(({ doc }) => [doc.flowId, doc]));
   const flowProblems = (doc) => {
     const out = [];
     const seqs = (doc.stations || []).map((s) => s.sequence);
     const sorted = [...seqs].sort((a, b) => a - b);
     if (sorted.some((n, i) => n !== i + 1)) out.push(`stations run ${seqs.join(', ')}, not 1 to ${seqs.length} with no gap or repeat`);
-    const run = new Set((doc.stations || []).map((s) => s.equipmentRef));
-    for (const m of doc.sharedMachines || []) if (!run.has(m.equipmentRef)) out.push(`shares ${m.equipmentRef}, which no station runs`);
+    const run = new Set((doc.stations || []).map((s) => rid(s.equipmentRef)));
+    for (const m of doc.sharedMachines || []) if (!run.has(rid(m.equipmentRef))) out.push(`shares ${rid(m.equipmentRef)}, which no station runs`);
     for (const f of doc.feeds || []) {
-      if (!lines.has(f.fromLineRef)) out.push(`takes from ${f.fromLineRef}, a line no line flow describes`);
+      if (!lines.has(rid(f.fromLineRef))) out.push(`takes from ${rid(f.fromLineRef)}, a line no line flow describes`);
       if (f.intoStation !== undefined && !seqs.includes(f.intoStation)) out.push(`feeds station ${f.intoStation}, which the flow does not have`);
     }
     if (doc.patternRef !== undefined) {
@@ -387,8 +406,8 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
     const out = [];
     const seen = new Set();
     for (const p of mixOf(flow)) {
-      if (seen.has(p.partRef)) out.push(`names ${p.partRef} twice in its part mix`);
-      seen.add(p.partRef);
+      if (seen.has(rid(p.partRef))) out.push(`names ${rid(p.partRef)} twice in its part mix`);
+      seen.add(rid(p.partRef));
     }
     const total = mixOf(flow).reduce((sum, p) => sum + (p.share || 0), 0);
     if (total > 1 + 1e-9) out.push(`has part mix shares summing to ${total}, over 1`);
@@ -396,21 +415,21 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
   };
   const timingProblems = (timing, flowDocs) => {
     if (timing.partRef === undefined) return [];
-    const runsIt = flowDocs.filter((f) => (f.stations || []).some((s) => s.equipmentRef === timing.equipmentRef));
-    return runsIt.some((f) => mixOf(f).some((p) => p.partRef === timing.partRef))
+    const runsIt = flowDocs.filter((f) => (f.stations || []).some((s) => rid(s.equipmentRef) === rid(timing.equipmentRef)));
+    return runsIt.some((f) => mixOf(f).some((p) => rid(p.partRef) === rid(timing.partRef)))
       ? []
-      : [`times ${timing.partRef}, which no line flow running ${timing.equipmentRef} has in its part mix`];
+      : [`times ${rid(timing.partRef)}, which no line flow running ${rid(timing.equipmentRef)} has in its part mix`];
   };
   const runProblems = (run, flowDocs) => {
-    const read = new Set((run.inputs && run.inputs.refs) || []);
+    const read = new Set(((run.inputs && run.inputs.refs) || []).map(rid));
     const mixed = flowDocs.filter((f) => read.has(f.flowId) && mixOf(f).length);
     if (!mixed.length) return [];
     const allowed = new Set();
     for (const f of mixed) {
-      allowed.add(f.lineRef);
+      allowed.add(rid(f.lineRef));
       allowed.add(f.flowId);
-      for (const st of f.stations || []) allowed.add(st.equipmentRef);
-      for (const p of mixOf(f)) allowed.add(p.partRef);
+      for (const st of f.stations || []) allowed.add(rid(st.equipmentRef));
+      for (const p of mixOf(f)) allowed.add(rid(p.partRef));
     }
     return (run.outputs || [])
       .filter((o) => o.scopeRef !== undefined && !allowed.has(o.scopeRef))
@@ -422,10 +441,10 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
   for (const { rel, doc } of runs) for (const p of runProblems(doc, flowDocs)) fail(rel, p);
   const mixed = flowDocs.find((f) => mixOf(f).length > 1);
   const perPart = timings.find(({ doc }) => doc.partRef !== undefined)?.doc;
-  const run = runs.find(({ doc }) => runProblems(doc, flowDocs).length === 0 && (doc.outputs || []).some((o) => mixed && mixOf(mixed).some((p) => p.partRef === o.scopeRef)))?.doc;
+  const run = runs.find(({ doc }) => runProblems(doc, flowDocs).length === 0 && (doc.outputs || []).some((o) => mixed && mixOf(mixed).some((p) => rid(p.partRef) === o.scopeRef)))?.doc;
   const seeded = [
     ['part mix shares summing over 1', mixed && mixProblems({ ...mixed, unit: { ...mixed.unit, partMix: mixOf(mixed).map((p) => ({ ...p, share: 0.9 })) } })],
-    ['a part named twice in one mix', mixed && mixProblems({ ...mixed, unit: { ...mixed.unit, partMix: [...mixOf(mixed), { partRef: mixOf(mixed)[0].partRef }] } })],
+    ['a part named twice in one mix', mixed && mixProblems({ ...mixed, unit: { ...mixed.unit, partMix: [...mixOf(mixed), { partRef: rid(mixOf(mixed)[0].partRef) }] } })],
     ['a timing for a part no line flow running its equipment makes', perPart && timingProblems({ ...perPart, partRef: 'shop-1:part:nowhere' }, flowDocs)],
     ['a run output scoped to a part outside the mix', run && runProblems({ ...run, outputs: [...run.outputs, { ...run.outputs[0], scopeRef: 'shop-1:part:nowhere' }] }, flowDocs)],
   ];
@@ -459,8 +478,8 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
     }
     for (const [k, c] of cfg) {
       for (const f of c.fitted || []) if (!defs.has(f.definitionRef)) out.push(`${k}: fits ${f.definitionRef}, not a shared definition at that version`);
-      for (const f of c.lineFlowRefs || []) if (!flowIds.has(f)) out.push(`${k}: runs ${f}, a line flow not described`);
-      if (c.layoutRef && !placementIds.has(c.layoutRef)) out.push(`${k}: laid out by ${c.layoutRef}, a placement not described`);
+      for (const f of c.lineFlowRefs || []) if (!flowIds.has(rid(f))) out.push(`${k}: runs ${rid(f)}, a line flow not described`);
+      if (c.layoutRef && !placementIds.has(rid(c.layoutRef))) out.push(`${k}: laid out by ${rid(c.layoutRef)}, a placement not described`);
       if (!c.baseRef) continue;
       const base = cfg.get(c.baseRef);
       if (!base || base.baseRef) { out.push(`${k}: its base ${c.baseRef} is not a base on record`); continue; }
@@ -565,6 +584,264 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
       ['a replaced order named by anything but an identifier', { ...withItems, supersedes: 'ORDER 0101' }],
     ];
     for (const [what, doc] of refused) if (jo(doc)) fail('standard/job-order.schema.json', `accepts ${what}`);
+  }
+}
+
+// 4p. A record named at a version (common definitionAtVersion) is the record at that version. Where the record is among
+// the examples: a record that states a version of its own is named at that version, and one that states none is named by
+// sha256:<hex> of its file; a digest, where given, is sha256:<hex> of the file's bytes. A line flow's station names its
+// timing by identifier only (the schema refuses a pinned timingRef), so a timing's new version moves no flow. A
+// simulation run names what it read with the digest of the bytes read (the schema requires it). Each rule is proven on a
+// seeded defect.
+{
+  const ID_KEYS = ['flowId', 'timingId', 'configurationId', 'studyId', 'runId', 'placementId', 'equipmentId', 'kpiId'];
+  const sha = (text) => `sha256:${createHash('sha256').update(text).digest('hex')}`;
+  const byId = new Map();
+  for (const { example } of manifest) {
+    if (!existsSync(join(ROOT, example))) continue;
+    const doc = load(example);
+    const key = ID_KEYS.find((k) => typeof doc[k] === 'string');
+    if (key && !byId.has(doc[key])) byId.set(doc[key], { doc, digest: sha(read(example)) });
+  }
+  const pins = (node, at = '') => {
+    if (Array.isArray(node)) return node.flatMap((v, i) => pins(v, `${at}/${i}`));
+    if (!node || typeof node !== 'object') return [];
+    const here = typeof node.recordId === 'string' && typeof node.version === 'string' ? [{ at, pin: node }] : [];
+    return [...here, ...Object.entries(node).flatMap(([k, v]) => pins(v, `${at}/${k}`))];
+  };
+  const pinProblems = (doc, targets = byId) => pins(doc).flatMap(({ at, pin }) => {
+    const target = targets.get(pin.recordId);
+    if (!target) return [];
+    const out = [];
+    const own = target.doc.version;
+    if (own !== undefined && pin.version !== own) out.push(`${at} names ${pin.recordId} at ${pin.version}; it states its own version ${own}`);
+    if (own === undefined && pin.version !== target.digest) out.push(`${at} names ${pin.recordId} at ${pin.version}; it states no version, so it is named by its digest ${target.digest}`);
+    if (pin.digest !== undefined && pin.digest !== target.digest) out.push(`${at} gives ${pin.recordId} the digest ${pin.digest}; its bytes are ${target.digest}`);
+    return out;
+  });
+  let pinned = 0;
+  for (const { example } of manifest) {
+    if (!existsSync(join(ROOT, example))) continue;
+    const doc = load(example);
+    pinned += pins(doc).length;
+    for (const p of pinProblems(doc)) fail(example, p);
+  }
+  const has = (schema, test) => manifest.some((e) => e.schema === schema && existsSync(join(ROOT, e.example)) && test(load(e.example)));
+  const obj = (r) => r && typeof r === 'object';
+  if (!has('standard/line-flow.schema.json', (d) => d.version && [d.lineRef, ...(d.stations || []).map((s) => s.equipmentRef)].some(obj))) fail('examples', 'no line flow states its own version and names a record at a version');
+  if (!has('standard/process-timing.schema.json', (d) => d.version && (obj(d.equipmentRef) || obj(d.partRef)))) fail('examples', 'no process timing states its own version and names a record at a version');
+  if (!has('standard/configuration.schema.json', (d) => (d.lineFlowRefs || []).some(obj) || obj(d.layoutRef))) fail('examples', 'no configuration names a line flow or layout at a version');
+  if (!has('standard/simulation-run.schema.json', (d) => ((d.inputs && d.inputs.refs) || []).some((r) => obj(r) && r.digest))) fail('examples', 'no simulation run names what it read with its digest');
+  const runEx = manifest.find((e) => e.schema === 'standard/simulation-run.schema.json' && existsSync(join(ROOT, e.example)) && (load(e.example).inputs?.refs || []).some(obj));
+  const run = runEx && load(runEx.example);
+  const cfgEx = manifest.find((e) => e.schema === 'standard/configuration.schema.json' && existsSync(join(ROOT, e.example)) && (load(e.example).lineFlowRefs || []).some(obj));
+  const cfg = cfgEx && load(cfgEx.example);
+  const swap = (doc, f) => { const c = JSON.parse(JSON.stringify(doc)); f(c); return c; };
+  const seeded = [
+    ['a structural pin at a version that is not its target\'s own', cfg && pinProblems(swap(cfg, (c) => { c.lineFlowRefs = c.lineFlowRefs.map((r) => (obj(r) ? { ...r, version: '9.9.9' } : r)); }))],
+    ['a read whose digest names other bytes', run && pinProblems(swap(run, (r) => { r.inputs.refs = r.inputs.refs.map((x) => (obj(x) ? { ...x, digest: `sha256:${'0'.repeat(64)}` } : x)); }))],
+    ['a record with no version of its own named by anything but its digest', run && pinProblems(swap(run, (r) => { if (obj(r.studyRef)) r.studyRef = { ...r.studyRef, version: '1.0.0' }; }))],
+  ];
+  for (const [what, problems] of seeded) {
+    if (!problems) fail('scripts/check.mjs', `has no example to prove it refuses ${what}`);
+    else if (!problems.length) fail('scripts/check.mjs', `accepts ${what}`);
+  }
+  const lf = ajv.getSchema(idOf('standard/line-flow.schema.json'));
+  const sr = ajv.getSchema(idOf('standard/simulation-run.schema.json'));
+  const flowEx = manifest.find((e) => e.schema === 'standard/line-flow.schema.json' && existsSync(join(ROOT, e.example)) && (load(e.example).stations || []).some((s) => s.timingRef));
+  const flow = flowEx && load(flowEx.example);
+  if (lf && flow) {
+    const at = (ref) => swap(flow, (f) => { f.lineRef = ref; });
+    const refusedFlows = [
+      ['a station naming its timing at a version', swap(flow, (f) => { const s = f.stations.find((x) => x.timingRef); s.timingRef = { recordId: s.timingRef, version: '1.0.0' }; })],
+      ['a record named with no version', at({ recordId: 'shop-1:line-9' })],
+      ['a record named with a property the shape does not have', at({ recordId: 'shop-1:line-9', version: '1.0.0', note: 'x' })],
+      ['a record named with an empty recordId', at({ recordId: '', version: '1.0.0' })],
+      ['a digest that is not sha256:<hex>', at({ recordId: 'shop-1:line-9', version: '1.0.0', digest: 'abc' })],
+    ];
+    for (const [what, doc] of refusedFlows) if (lf(doc)) fail('standard/line-flow.schema.json', `accepts ${what}`);
+  }
+  if (sr && run && sr(swap(run, (r) => { r.inputs.refs = r.inputs.refs.map((x) => (obj(x) ? { recordId: x.recordId, version: x.version } : x)); }))) fail('standard/simulation-run.schema.json', 'accepts a record read at a version with no digest');
+  if (!pinned) fail('examples', 'no example names a record at a version');
+}
+
+// 4m2. limitRef is carried only by a job order's measure operation parameter: common's parameter is shared, so the
+// schema cannot refuse it elsewhere; this check does, on every example, and is proven on seeded defects.
+{
+  const limitRefProblems = (schemaRel, doc) => {
+    const out = [];
+    const has = (ps) => (ps || []).some((p) => p && p.limitRef !== undefined);
+    if (schemaRel === 'standard/job-order.schema.json') {
+      for (const op of doc.operations || []) if (op.process !== 'measure' && has(op.parameters)) out.push(`operation ${op.sequence} (${op.process}) carries limitRef; only a measure operation's band does`);
+    } else if (schemaRel === 'standard/equipment-capability.schema.json') {
+      for (const pr of doc.processes || []) if (has(pr.inputs) || has(pr.outputs)) out.push(`process ${pr.process} has an input or output carrying limitRef`);
+    } else if (schemaRel === 'standard/process-timing.schema.json') {
+      if (has(doc.conditions)) out.push('a condition carries limitRef');
+    }
+    return out;
+  };
+  for (const e of manifest) {
+    if (!existsSync(join(ROOT, e.example))) continue;
+    for (const p of limitRefProblems(e.schema, load(e.example))) fail(e.example, p);
+  }
+  const ref = { recordId: 'shop-1:limits:trapeze-003:r2', target: { occurrenceId: 'c1', propertyUri: 'https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438' } };
+  const seeded = [
+    ['an equipment capability input carrying limitRef', limitRefProblems('standard/equipment-capability.schema.json', { processes: [{ process: 'saw-cut', inputs: [{ name: 'length', uom: 'MMT', max: 3000, limitRef: ref }] }] })],
+    ['a process timing condition carrying limitRef', limitRefProblems('standard/process-timing.schema.json', { conditions: [{ name: 'length', uom: 'MMT', max: 600, limitRef: ref }] })],
+    ['a non-measure operation parameter carrying limitRef', limitRefProblems('standard/job-order.schema.json', { operations: [{ sequence: 1, process: 'saw-cut', parameters: [{ name: 'length', uom: 'MMT', max: 600, limitRef: ref }] }] })],
+  ];
+  for (const [what, problems] of seeded) if (!problems.length) fail('scripts/check.mjs', `accepts ${what}`);
+  if (limitRefProblems('standard/job-order.schema.json', { operations: [{ sequence: 3, process: 'measure', parameters: [{ name: 'channel-length', uom: 'MMT', min: 200, max: 600, limitRef: ref }] }] }).length) fail('scripts/check.mjs', 'refuses a measure operation band carrying limitRef');
+}
+
+// 4n. An order is admitted by the rule job-order states: every band inside the limit it joins, every part dimension
+// inside the named equipment's inputs and work envelope. Each conformance case under
+// examples/conformance/job-order-admission/ holds an order, the definition's dimensions as read, the release's limits
+// and the equipment records; its order and equipment validate, and the rule gives exactly the outcome it expects. The
+// cases include an admitted order and one refused order per cause.
+{
+  const dir = join(ROOT, 'examples', 'conformance', 'job-order-admission');
+  const cases = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.json')).sort() : [];
+  const jo = ajv.getSchema(idOf('standard/job-order.schema.json'));
+  const ec = ajv.getSchema(idOf('standard/equipment-capability.schema.json'));
+  const seen = new Set();
+  for (const n of cases) {
+    const rel = `examples/conformance/job-order-admission/${n}`;
+    const c = load(rel);
+    if (read(rel) !== canonical(c)) fail(rel, 'not in canonical form (2-space JSON, UTF-8, trailing newline)');
+    if (!c.description || !c.source) fail(rel, 'a case states what it shows (description) and where its figures come from (source)');
+    if (jo && !jo(c.order)) fail(rel, `its order fails standard/job-order.schema.json: ${ajv.errorsText(jo.errors)}`);
+    for (const e of c.equipment || []) if (ec && !ec(e)) fail(rel, `equipment ${e.equipmentId} fails standard/equipment-capability.schema.json: ${ajv.errorsText(ec.errors)}`);
+    const got = admit(c);
+    const want = c.expected || {};
+    if (want.outcome === 'admitted') {
+      if (!got.admitted) fail(rel, `expects the order admitted; the rule refuses it: ${got.refusals.map((r) => r.message).join('; ')}`);
+      if (want.heldTo && JSON.stringify(got.heldTo) !== JSON.stringify(want.heldTo)) fail(rel, `expects each band held to ${JSON.stringify(want.heldTo)}; the rule holds ${JSON.stringify(got.heldTo)}`);
+      if (want.heldTo && new Set(c.limits.map((l) => l.target?.propertyUri)).size < c.limits.length) seen.add('one property on several occurrences');
+      if ((c.limits || []).some((l) => l.definedAsLimit === false)) seen.add('a deviation rendered on its nominal');
+      seen.add('admitted');
+    } else if (want.outcome === 'refused') {
+      const shape = (rs) => JSON.stringify(rs.map(({ cause, operation, subject }) => ({ cause, operation, subject })));
+      if (shape(got.refusals) !== shape(want.refusals || [])) fail(rel, `expects ${shape(want.refusals || [])}; the rule gives ${shape(got.refusals)}`);
+      for (const r of want.refusals || []) seen.add(r.cause);
+    } else fail(rel, 'expected.outcome is admitted or refused');
+  }
+  // The outcomes the cases must show: an admitted order, one property on several occurrences, a deviation rendered on
+  // its nominal, and a refusal for each cause listed.
+  const shows = (need) => (need === 'admitted' ? 'an admitted order'
+    : need.startsWith('one ') ? `an admitted order with ${need}, each band held to its own limit`
+      : need.startsWith('a ') ? `an admitted order with ${need}`
+        : `a refusal for ${need}`);
+  for (const need of ['admitted', 'one property on several occurrences', 'a deviation rendered on its nominal', 'band-outside-limit', 'dimension-outside-input', 'beyond-work-envelope', 'band-joins-no-limit', 'band-names-no-limit', 'band-joins-several-limits', 'limit-has-no-nominal']) {
+    if (!seen.has(need)) fail('examples/conformance/job-order-admission', `no case shows ${shows(need)}`);
+  }
+}
+
+// 4n2. A band named in the target form names the limit it carries: a band whose name is <occurrenceId>#... is named
+// from its limitRef's target alone, a bend by its position counted from 1, so the name and the limitRef never
+// disagree. Checked on every job order example and every admission case's order; each rule is proven on a seeded defect.
+{
+  const nameProblems = (doc) => {
+    const out = [];
+    for (const op of doc.operations || []) for (const p of op.parameters || []) {
+      if (!p.limitRef || typeof p.name !== 'string' || !p.name.includes('#')) continue;
+      const want = bandName(p.limitRef.target);
+      if (p.name !== want) out.push(`operation ${op.sequence}: band ${p.name} is named in the target form but its limitRef names ${want}`);
+    }
+    return out;
+  };
+  const dir = join(ROOT, 'examples', 'conformance', 'job-order-admission');
+  const caseOrders = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.json')).map((n) => [`examples/conformance/job-order-admission/${n}`, load(`examples/conformance/job-order-admission/${n}`).order || {}]) : [];
+  const orders = [...manifest.filter((e) => e.schema === 'standard/job-order.schema.json' && existsSync(join(ROOT, e.example))).map((e) => [e.example, load(e.example)]), ...caseOrders];
+  for (const [rel, doc] of orders) for (const p of nameProblems(doc)) fail(rel, p);
+  const bend = (index) => ({ recordId: 'shop-1:limits:offset-1in:r1', target: { occurrenceId: 'b1', bend: { index, field: 'angle' } } });
+  const order = (name, index) => ({ $schema: idOf('standard/job-order.schema.json'), jobOrderId: 'flow-3:order-0411', quantity: { value: 1, uom: 'H87' }, operations: [{ sequence: 3, process: 'measure', parameters: [{ name, limitRef: bend(index), uom: 'DD', min: 29, max: 31 }] }] });
+  if (nameProblems(order('b1#bends/1/angle', 1)).length) fail('scripts/check.mjs', 'refuses a band named b1#bends/1/angle on a limitRef to bend 1');
+  if (!nameProblems(order('b1#bends/0/angle', 1)).length) fail('scripts/check.mjs', 'accepts a band named b1#bends/0/angle on a limitRef to bend 1');
+  const jo = ajv.getSchema(idOf('standard/job-order.schema.json'));
+  if (jo && !jo(order('b1#bends/1/angle', 1))) fail('standard/job-order.schema.json', `refuses a band whose limitRef names bend 1: ${ajv.errorsText(jo.errors)}`);
+  if (jo && jo(order('b1#bends/0/angle', 0))) fail('scripts/check.mjs', 'accepts a band whose limitRef counts its bend from 0');
+}
+
+// 4o. A job order reaches ISA-95 by the mapping job-order states: each fixture under examples/conformance/isa95/ is
+// what the mapping writes for its order (the B2MML JobOrder file and the OPC 10031-4 Job Order Receiver calls), every
+// mapped field round-trips through both, and a superseding order cancels or aborts the one it replaces before it is
+// stored. Each rule is proven on a seeded defect.
+{
+  for (const rel of ORDERS) {
+    if (!existsSync(join(ROOT, rel))) { fail(rel, 'names an order with no example'); continue; }
+    const want = generated(rel);
+    let xml, sequence;
+    try {
+      xml = readFixture(rel, '.b2mml.xml');
+      sequence = JSON.parse(readFixture(rel, '.opc-10031-4.json'));
+    } catch {
+      fail(FIXTURES, `lacks the ISA-95 fixtures of ${rel}`);
+      continue;
+    }
+    if (xml !== want.xml || canonical(sequence) !== canonical(want.sequence)) fail(FIXTURES, `the fixtures of ${rel} are not what the mapping writes for it`);
+    for (const p of mappingProblems(load(rel), xml, sequence.calls || [])) fail(rel, p);
+  }
+  const order = load(ORDERS[0]);
+  const superseding = ORDERS.map(load).find((o) => o.supersedes && o.quantity.value > 0);
+  const param = /\s*<JobOrderParameter>\s*<ID>flowRef<\/ID>[\s\S]*?<\/JobOrderParameter>/;
+  // The job order parameter IDs on one order are unique: a band that names its limit is keyed by the limit's target,
+  // so one property on several occurrences gives one ID per occurrence. Proven on a seeded defect.
+  const dupIds = (o) => { const ids = orderParameters(o).map((p) => p.id); return ids.filter((x, n) => ids.indexOf(x) !== n); };
+  for (const rel of ORDERS) for (const d of dupIds(load(rel))) fail(rel, `maps two parameters to the one ID ${d}`);
+  {
+    const EF = 'https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438';
+    const lr = (o) => ({ recordId: 'shop-1:limits:trapeze-003:r2', target: { occurrenceId: o, propertyUri: EF } });
+    const op = (ps) => ({ jobOrderId: 'flow-3:order-0301', quantity: { value: 1, uom: 'SET' }, operations: [{ sequence: 3, process: 'measure', parameters: ps }] });
+    const band = (o) => ({ name: 'length', propertyUri: EF, uom: 'MMT', min: 200, max: 600, ...(o ? { limitRef: lr(o) } : {}) });
+    if (dupIds(op([band('c1'), band('r1')])).length) fail('scripts/isa95.mjs', 'maps two bands naming different limits to one ID');
+    if (!dupIds(op([band(), band()])).length) fail('scripts/check.mjs', 'accepts two parameters mapped to one ID');
+  }
+  const seeded = [
+    ['a B2MML file whose ID differs from the jobOrderId', mappingProblems(order, toB2mml(order).replace(`<ID>${order.jobOrderId}</ID>`, '<ID>flow-2:order-9999</ID>'), calls(order).calls)],
+    ['a mapped parameter missing from the B2MML file', mappingProblems(order, toB2mml(order).replace(param, ''), calls(order).calls)],
+    ['a superseding order stored without the Cancel or Abort of the order it replaces', superseding && mappingProblems(superseding, toB2mml(superseding), calls(superseding).calls.filter((c) => c.method !== 'Cancel' && c.method !== 'Abort'))],
+  ];
+  for (const [what, problems] of seeded) if (!problems || !problems.length) fail('scripts/check.mjs', `accepts ${what}`);
+}
+
+// 4p. A change to an order is sent, or refused, by the change window job-order states: the replaced order's OPC
+// 10031-4 state is read from its job response. Not started (no response, or accepted): Cancel, then Store of the new
+// order. Running (in-progress): Abort, then Store. Ended (completed or partial), rejected, or already superseded: the
+// change is refused with its cause and subject. A withdrawal (quantity 0) is the Cancel or Abort alone. Each
+// conformance case under examples/conformance/job-order-change/ holds the order, the replaced order with its job
+// response (or null) and its successor (or none), and the expected outcome; the rule gives exactly that outcome.
+{
+  const dir = join(ROOT, 'examples', 'conformance', 'job-order-change');
+  const cases = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.json')).sort() : [];
+  const jo = ajv.getSchema(idOf('standard/job-order.schema.json'));
+  const jr = ajv.getSchema(idOf('standard/job-response.schema.json'));
+  const seen = new Set();
+  for (const n of cases) {
+    const rel = `examples/conformance/job-order-change/${n}`;
+    const c = load(rel);
+    if (read(rel) !== canonical(c)) fail(rel, 'not in canonical form (2-space JSON, UTF-8, trailing newline)');
+    if (!c.description || !c.source) fail(rel, 'a case states what it shows (description) and where its figures come from (source)');
+    const r = c.replaced || {};
+    if (jo && !jo(c.order)) fail(rel, `its order fails standard/job-order.schema.json: ${ajv.errorsText(jo.errors)}`);
+    if (jo && !jo(r.order)) fail(rel, `its replaced order fails standard/job-order.schema.json: ${ajv.errorsText(jo.errors)}`);
+    if (r.response !== null && jr && !jr(r.response)) fail(rel, `its job response fails standard/job-response.schema.json: ${ajv.errorsText(jr.errors)}`);
+    if (!c.order?.supersedes || c.order.supersedes !== r.order?.jobOrderId) fail(rel, 'the order supersedes the replaced order, by its jobOrderId');
+    if (r.response && r.response.jobOrderRef !== r.order?.jobOrderId) fail(rel, 'the job response answers the replaced order (jobOrderRef)');
+    const got = calls(c.order, { response: r.response, successor: r.successor });
+    const want = c.expected || {};
+    if (want.outcome === 'sent') {
+      const shape = got.outcome === 'sent' ? got.calls.map((x) => ({ method: x.method, jobOrderId: x.JobOrderID ?? x.JobOrder.JobOrderID })) : got;
+      if (JSON.stringify(shape) !== JSON.stringify(want.calls || [])) fail(rel, `expects ${JSON.stringify(want.calls)}; the rule gives ${JSON.stringify(shape)}`);
+      else seen.add(want.calls.map((x) => x.method).join(' then '));
+    } else if (want.outcome === 'refused') {
+      if (got.outcome !== 'refused' || JSON.stringify(got.refusals) !== JSON.stringify(want.refusals || [])) fail(rel, `expects ${JSON.stringify(want.refusals)}; the rule gives ${JSON.stringify(got.refusals ?? got.calls)}`);
+      else for (const x of want.refusals) seen.add(x.cause);
+    } else fail(rel, 'expected.outcome is sent or refused');
+    if (got.outcome === 'sent' && got.calls.some((x) => x.method === 'Update')) fail(rel, 'calls Update; an order is never edited');
+  }
+  for (const need of ['Cancel then Store', 'Abort then Store', 'Cancel', 'Abort', 'replaced-order-ended', 'replaced-order-not-stored', 'replaced-order-superseded']) {
+    if (!seen.has(need)) fail('examples/conformance/job-order-change', `no case shows ${need.startsWith('replaced-') ? `a refusal for ${need}` : `a change sent as ${need}`}`);
   }
 }
 

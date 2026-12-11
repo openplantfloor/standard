@@ -1,0 +1,219 @@
+{
+  "description": "Admitted: one property on several occurrences. The channel c1 and the rods r1 and r2 all carry the length property (ETIM EF001438). The release limits the channel's cut length to 200 to 600 MMT and each rod's to 427 to 429 MMT. Each band names its limit by limitRef, so the channel's band (200 to 600 MMT) is held to c1's limit alone and never to the rods' 427 to 429 MMT; the 450 MMT channel and the 428 MMT rods are admitted.",
+  "source": "Sample data for the conformance case; every figure is illustrative.",
+  "order": {
+    "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+    "jobOrderId": "flow-3:order-0301",
+    "issuedAt": "2026-11-10T17:00:00Z",
+    "partRef": "shop-1:assembly:trapeze-003",
+    "definition": {
+      "recordId": "shop-1:assembly:trapeze-003",
+      "version": "2.0.0",
+      "releaseRef": "shop-1:release:trapeze-003:r2"
+    },
+    "quantity": {
+      "value": 1,
+      "uom": "SET"
+    },
+    "dueAt": "2026-11-12T16:30:00Z",
+    "operations": [
+      {
+        "sequence": 1,
+        "process": "saw-cut",
+        "operation": "Cut the channel and the rods to length",
+        "equipmentRef": "shop-1:strut-saw"
+      },
+      {
+        "sequence": 2,
+        "process": "assemble",
+        "operation": "Assemble the trapeze in the robot cell",
+        "equipmentRef": "shop-1:robot-cell"
+      },
+      {
+        "sequence": 3,
+        "process": "measure",
+        "operation": "Check cut lengths",
+        "parameters": [
+          {
+            "name": "channel-length",
+            "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+            "limitRef": {
+              "recordId": "shop-1:limits:trapeze-003:r2",
+              "target": {
+                "occurrenceId": "c1",
+                "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+              }
+            },
+            "uom": "MMT",
+            "min": 200,
+            "max": 600
+          },
+          {
+            "name": "rod-length",
+            "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+            "limitRef": {
+              "recordId": "shop-1:limits:trapeze-003:r2",
+              "target": {
+                "occurrenceId": "r1",
+                "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+              }
+            },
+            "uom": "MMT",
+            "min": 427,
+            "max": 429
+          },
+          {
+            "name": "rod-length",
+            "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+            "limitRef": {
+              "recordId": "shop-1:limits:trapeze-003:r2",
+              "target": {
+                "occurrenceId": "r2",
+                "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+              }
+            },
+            "uom": "MMT",
+            "min": 427,
+            "max": 429
+          }
+        ]
+      }
+    ]
+  },
+  "definition": {
+    "recordId": "shop-1:assembly:trapeze-003",
+    "version": "2.0.0",
+    "dimensions": [
+      {
+        "occurrence": "c1",
+        "dimension": "length",
+        "name": "channel-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 450,
+          "uom": "MMT"
+        }
+      },
+      {
+        "occurrence": "r1",
+        "dimension": "length",
+        "name": "rod-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 428,
+          "uom": "MMT"
+        }
+      },
+      {
+        "occurrence": "r2",
+        "dimension": "length",
+        "name": "rod-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 428,
+          "uom": "MMT"
+        }
+      }
+    ]
+  },
+  "limits": [
+    {
+      "recordId": "shop-1:limits:trapeze-003:r2",
+      "target": {
+        "occurrenceId": "c1",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+      },
+      "uom": "MMT",
+      "min": 200,
+      "max": 600
+    },
+    {
+      "recordId": "shop-1:limits:trapeze-003:r2",
+      "target": {
+        "occurrenceId": "r1",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+      },
+      "uom": "MMT",
+      "min": 427,
+      "max": 429
+    },
+    {
+      "recordId": "shop-1:limits:trapeze-003:r2",
+      "target": {
+        "occurrenceId": "r2",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+      },
+      "uom": "MMT",
+      "min": 427,
+      "max": 429
+    }
+  ],
+  "equipment": [
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:strut-saw",
+      "name": "Strut saw",
+      "processes": [
+        {
+          "process": "saw-cut",
+          "inputs": [
+            {
+              "name": "length",
+              "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+              "uom": "MMT",
+              "min": 50,
+              "max": 3000
+            }
+          ]
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 6000
+      }
+    },
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:robot-cell",
+      "name": "Robot cell",
+      "processes": [
+        {
+          "process": "assemble"
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 600,
+        "widthMm": 400,
+        "heightMm": 300
+      }
+    }
+  ],
+  "expected": {
+    "outcome": "admitted",
+    "heldTo": [
+      {
+        "operation": 3,
+        "parameter": "channel-length",
+        "target": {
+          "occurrenceId": "c1",
+          "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+        }
+      },
+      {
+        "operation": 3,
+        "parameter": "rod-length",
+        "target": {
+          "occurrenceId": "r1",
+          "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+        }
+      },
+      {
+        "operation": 3,
+        "parameter": "rod-length",
+        "target": {
+          "occurrenceId": "r2",
+          "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438"
+        }
+      }
+    ]
+  }
+}

@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://schemas.openplantfloor.org/standard/line-flow.schema.json",
   "title": "Line Flow",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "How a production line flows: its stations in order -- each a machine or cell and the process timing it runs, with how many work in parallel and what each passes on -- the buffer after each station, the machines it shares with another line, what it takes from another line for each unit it makes, the rule that releases work into it, and each station's breakdown and repair after VDI 3423. It is what a simulation of the line reads to model blocking, starving and failures. A line flow is one possible layout of a line; an alternative layout is another line-flow record.",
   "type": "object",
   "additionalProperties": false,
@@ -19,12 +19,17 @@
     "flowId": {
       "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier"
     },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "The flow's own version: it moves when the line's structure moves (its stations, their order, what each runs, the records it names), never when a value the flow reads moves. Optional; a flow that states one is named at it."
+    },
     "name": {
       "type": "string",
       "minLength": 1
     },
     "lineRef": {
-      "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier",
+      "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/recordRef",
       "description": "The equipment record of the line, at the work-center level."
     },
     "patternRef": {
@@ -59,7 +64,7 @@
             ],
             "properties": {
               "partRef": {
-                "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier",
+                "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/recordRef",
                 "description": "The part or assembly record, or the part family, the line makes."
               },
               "share": {
@@ -122,7 +127,7 @@
           "minimum": 1
         },
         "equipmentRef": {
-          "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier",
+          "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/recordRef",
           "description": "The machine or cell at this station."
         },
         "timingRef": {
@@ -229,7 +234,7 @@
       ],
       "properties": {
         "equipmentRef": {
-          "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier",
+          "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/recordRef",
           "description": "A machine one of this line's stations runs."
         },
         "sharedWith": {
@@ -255,7 +260,7 @@
       ],
       "properties": {
         "fromLineRef": {
-          "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/identifier",
+          "$ref": "https://schemas.openplantfloor.org/standard/common.schema.json#/definitions/recordRef",
           "description": "The line that supplies it."
         },
         "perUnit": {
