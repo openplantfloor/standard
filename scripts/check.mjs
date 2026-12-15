@@ -3,7 +3,7 @@
 // every schema compiles under draft-07, every example and edition record validates, public text
 // names only the standard and the published standards it maps, and no published version changes.
 import { couplingFindings, vocabularyProblems } from './coupling.mjs';
-import { admit, bandName } from './admission.mjs';
+import { admit, bandName, MM } from './admission.mjs';
 import { FIXTURES, ORDERS, calls, generated, mappingProblems, orderParameters, readFixture, toB2mml } from './isa95.mjs';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
@@ -694,6 +694,9 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
   if (limitRefProblems('standard/job-order.schema.json', { operations: [{ sequence: 3, process: 'measure', parameters: [{ name: 'channel-length', uom: 'MMT', min: 200, max: 600, limitRef: ref }] }] }).length) fail('scripts/check.mjs', 'refuses a measure operation band carrying limitRef');
 }
 
+/** A quantity's figure in another unit, through the lengths' Recommendation 20 factors; undefined where it cannot be read. */
+const inUnit = (q, uom) => (q.uom === uom ? q.value : MM[q.uom] !== undefined && MM[uom] !== undefined ? (q.value * MM[q.uom]) / MM[uom] : undefined);
+
 // 4n. An order is admitted by the rule job-order states: every band inside the limit it joins, every part dimension
 // inside the named equipment's inputs and work envelope. Each conformance case under
 // examples/conformance/job-order-admission/ holds an order, the definition's dimensions as read, the release's limits
@@ -719,21 +722,71 @@ for (const rel of [...files, ...manifest.map((e) => e.example)]) {
       if (want.heldTo && JSON.stringify(got.heldTo) !== JSON.stringify(want.heldTo)) fail(rel, `expects each band held to ${JSON.stringify(want.heldTo)}; the rule holds ${JSON.stringify(got.heldTo)}`);
       if (want.heldTo && new Set(c.limits.map((l) => l.target?.propertyUri)).size < c.limits.length) seen.add('one property on several occurrences');
       if ((c.limits || []).some((l) => l.definedAsLimit === false)) seen.add('a deviation rendered on its nominal');
+      // Where each ranged value lies in its range: on a bound, on an increment above lower, or in a range with a bound open.
+      for (const v of [...(c.definition?.dimensions || []), ...(c.definition?.bends || [])].filter((x) => x.range)) {
+        const at = (bound) => v.range[bound] && inUnit(v.range[bound], v.value.uom) === v.value.value;
+        if (at('lower')) seen.add('a value at its range\'s lower bound');
+        if (at('upper')) seen.add('a value at its range\'s upper bound');
+        if (v.range.increment && v.range.lower && v.value.value > inUnit(v.range.lower, v.value.uom)) seen.add('a value on its range\'s increment, above lower');
+        if (!v.range.lower || !v.range.upper) seen.add('a value in a range with a bound absent');
+      }
+      const named = (c.order?.operations || []).filter((o) => o.equipmentRef && (o.materials || []).length);
+      if (named.some((o) => (c.definition?.dimensions || []).some((d) => d.part !== undefined && !o.materials.some((m) => m.material === d.part)))) seen.add('a station held only to the parts it works');
       seen.add('admitted');
     } else if (want.outcome === 'refused') {
       const shape = (rs) => JSON.stringify(rs.map(({ cause, operation, subject }) => ({ cause, operation, subject })));
       if (shape(got.refusals) !== shape(want.refusals || [])) fail(rel, `expects ${shape(want.refusals || [])}; the rule gives ${shape(got.refusals)}`);
-      for (const r of want.refusals || []) seen.add(r.cause);
+      for (const r of want.refusals || []) {
+        seen.add(r.cause);
+        if (r.cause === 'value-outside-range') seen.add(`value-outside-range, bound ${r.subject?.bound}${r.subject?.bend ? ', on a bend field' : ''}`);
+      }
+      // A station whose materials name no part of the definition is held to every dimension, the parts it does not
+      // name included: a refusal at that station on a dimension whose part it does not name.
+      const parts = new Set((c.definition?.dimensions || []).map((d) => d.part).filter((p) => p !== undefined));
+      for (const o of (c.order?.operations || []).filter((x) => x.equipmentRef && (x.materials || []).length && !x.materials.some((m) => parts.has(m.material)))) {
+        const unnamed = new Set((c.definition?.dimensions || []).filter((d) => d.part !== undefined).map((d) => d.occurrence));
+        if ((want.refusals || []).some((r) => r.cause === 'dimension-outside-input' && r.operation === o.sequence && unnamed.has(r.subject?.occurrence))) seen.add('dimension-outside-input at a station whose materials name no part of the definition');
+      }
     } else fail(rel, 'expected.outcome is admitted or refused');
   }
   // The outcomes the cases must show: an admitted order, one property on several occurrences, a deviation rendered on
-  // its nominal, and a refusal for each cause listed.
+  // its nominal, a value at each bound of its type's range, on an increment and in a range with a bound absent, a
+  // station held only to the parts it works, a refusal for each cause listed, a value refused on each bound of its
+  // range (lower, upper, increment, unit) and on a bend field, and a station whose materials name no part of the
+  // definition held to every dimension.
   const shows = (need) => (need === 'admitted' ? 'an admitted order'
     : need.startsWith('one ') ? `an admitted order with ${need}, each band held to its own limit`
       : need.startsWith('a ') ? `an admitted order with ${need}`
         : `a refusal for ${need}`);
-  for (const need of ['admitted', 'one property on several occurrences', 'a deviation rendered on its nominal', 'band-outside-limit', 'dimension-outside-input', 'beyond-work-envelope', 'band-joins-no-limit', 'band-names-no-limit', 'band-joins-several-limits', 'limit-has-no-nominal']) {
+  for (const need of ['admitted', 'one property on several occurrences', 'a deviation rendered on its nominal', 'a value at its range\'s lower bound', 'a value at its range\'s upper bound', 'a value on its range\'s increment, above lower', 'a value in a range with a bound absent', 'a station held only to the parts it works', 'band-outside-limit', 'dimension-outside-input', 'beyond-work-envelope', 'band-joins-no-limit', 'band-names-no-limit', 'band-joins-several-limits', 'limit-has-no-nominal', 'value-outside-range', 'value-outside-range, bound lower', 'value-outside-range, bound upper', 'value-outside-range, bound increment', 'value-outside-range, bound unit', 'value-outside-range, bound upper, on a bend field', 'dimension-outside-input at a station whose materials name no part of the definition']) {
     if (!seen.has(need)) fail('examples/conformance/job-order-admission', `no case shows ${shows(need)}`);
+  }
+}
+
+// 4n1. A line flow and a process timing each state their own version (line-flow 0.5.0, process-timing 0.6.0). Each case
+// under examples/conformance/record-version/ holds a record, the schema it is read against and whether it validates;
+// the cases show, for each of the two schemas, a record with a version that validates and one without that is refused.
+{
+  const dir = join(ROOT, 'examples', 'conformance', 'record-version');
+  const cases = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.json')).sort() : [];
+  const seen = new Set();
+  for (const n of cases) {
+    const rel = `examples/conformance/record-version/${n}`;
+    const c = load(rel);
+    if (read(rel) !== canonical(c)) fail(rel, 'not in canonical form (2-space JSON, UTF-8, trailing newline)');
+    if (!c.description || !c.source) fail(rel, 'a case states what it shows (description) and where its figures come from (source)');
+    const v = ajv.getSchema(idOf(c.schema));
+    if (!v) { fail(rel, `names no schema of the standard (${c.schema})`); continue; }
+    const ok = v(c.record);
+    if (c.expected === 'valid' && !ok) fail(rel, `expects the record valid; ${c.schema} refuses it: ${ajv.errorsText(v.errors)}`);
+    else if (c.expected === 'refused' && ok) fail(rel, `expects the record refused; ${c.schema} accepts it`);
+    else if (c.expected !== 'valid' && c.expected !== 'refused') fail(rel, 'expected is valid or refused');
+    seen.add(`${c.schema} ${c.expected}${'version' in (c.record || {}) ? ' with' : ' without'}`);
+  }
+  for (const schema of ['standard/line-flow.schema.json', 'standard/process-timing.schema.json']) {
+    for (const need of ['valid with', 'refused without']) {
+      if (!seen.has(`${schema} ${need}`)) fail('examples/conformance/record-version', `no case shows a ${schema.slice(9, -12)} ${need === 'valid with' ? 'with a version, valid' : 'without a version, refused'}`);
+    }
   }
 }
 

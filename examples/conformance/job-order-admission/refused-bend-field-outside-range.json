@@ -1,0 +1,83 @@
+{
+  "description": "Refused: a bend field read lies outside the range its type states. A conduit offset b1's first bend is read at 95 DD; the type states a bend angle from 0 DD to 90 DD. The bender takes it, but the design does not allow it: the refusal names the occurrence, the bend by index and field, and the bound upper, at operation 0.",
+  "source": "Sample data for the conformance case; every figure is illustrative.",
+  "order": {
+    "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+    "jobOrderId": "flow-3:order-0414",
+    "issuedAt": "2026-12-11T17:00:00Z",
+    "partRef": "shop-1:part:offset-1in",
+    "definition": {
+      "recordId": "shop-1:part:offset-1in",
+      "version": "1.0.0",
+      "releaseRef": "shop-1:release:offset-1in:r1"
+    },
+    "quantity": {
+      "value": 1,
+      "uom": "H87"
+    },
+    "operations": [
+      {
+        "sequence": 1,
+        "process": "tube-bend",
+        "operation": "Bend a 1 in offset",
+        "equipmentRef": "shop-1:bender-01"
+      }
+    ]
+  },
+  "definition": {
+    "recordId": "shop-1:part:offset-1in",
+    "version": "1.0.0",
+    "dimensions": [],
+    "bends": [
+      {
+        "occurrence": "b1",
+        "index": 1,
+        "field": "angle",
+        "value": {
+          "value": 95,
+          "uom": "DD"
+        },
+        "range": {
+          "lower": {
+            "value": 0,
+            "uom": "DD"
+          },
+          "upper": {
+            "value": 90,
+            "uom": "DD"
+          }
+        }
+      }
+    ]
+  },
+  "limits": [],
+  "equipment": [
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:bender-01",
+      "name": "Conduit bender",
+      "processes": [
+        {
+          "process": "tube-bend"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "refused",
+    "refusals": [
+      {
+        "cause": "value-outside-range",
+        "operation": 0,
+        "subject": {
+          "occurrence": "b1",
+          "bend": {
+            "index": 1,
+            "field": "angle"
+          },
+          "bound": "upper"
+        }
+      }
+    ]
+  }
+}

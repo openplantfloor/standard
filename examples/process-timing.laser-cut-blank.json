@@ -1,6 +1,7 @@
 {
   "$schema": "https://schemas.openplantfloor.org/standard/process-timing.schema.json",
   "timingId": "shop-1:timing:laser-01:blank-3mm",
+  "version": "1.0.0",
   "equipmentRef": "shop-1:laser-01",
   "process": "laser-cut",
   "operation": "cut a 300 x 300 mm blank",

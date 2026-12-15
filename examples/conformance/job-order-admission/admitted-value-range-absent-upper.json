@@ -1,0 +1,68 @@
+{
+  "description": "Admitted: an absent bound is open. The cross tee s1 is cut to 2400 MMT; the type states its cut length from 150 MMT and states no upper bound, so no length above 150 MMT is outside the range. The saw's envelope takes it.",
+  "source": "Sample data for the conformance case; every figure is illustrative.",
+  "order": {
+    "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+    "jobOrderId": "flow-4:order-0308",
+    "issuedAt": "2026-12-11T17:00:00Z",
+    "partRef": "shop-1:assembly:cut-cross-tee",
+    "definition": {
+      "recordId": "shop-1:assembly:cut-cross-tee",
+      "version": "1.0.0",
+      "releaseRef": "shop-1:release:cut-cross-tee:r1"
+    },
+    "quantity": {
+      "value": 1,
+      "uom": "H87"
+    },
+    "operations": [
+      {
+        "sequence": 1,
+        "process": "saw-cut",
+        "operation": "Cut one cross tee to the border length",
+        "equipmentRef": "shop-1:cold-saw"
+      }
+    ]
+  },
+  "definition": {
+    "recordId": "shop-1:assembly:cut-cross-tee",
+    "version": "1.0.0",
+    "dimensions": [
+      {
+        "occurrence": "s1",
+        "dimension": "length",
+        "name": "cut-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 2400,
+          "uom": "MMT"
+        },
+        "range": {
+          "lower": {
+            "value": 150,
+            "uom": "MMT"
+          }
+        }
+      }
+    ]
+  },
+  "limits": [],
+  "equipment": [
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:cold-saw",
+      "name": "Cold saw",
+      "processes": [
+        {
+          "process": "saw-cut"
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 3657.6
+      }
+    }
+  ],
+  "expected": {
+    "outcome": "admitted"
+  }
+}

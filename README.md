@@ -29,7 +29,7 @@ An open standard for the plant floor: what a machine can do, how long its work t
 | `standard/standard-edition.schema.json` | A published standard the fields align to: its edition, status, access, and the fields that use it. |
 | `editions/` | One edition record per published standard the fields align to, served at `https://schemas.openplantfloor.org/editions/`. |
 | `examples/` | An example of each record, listed in `examples/manifest.json` against the schema it validates with. |
-| `examples/conformance/` | Conformance cases: orders a consumer must admit or refuse under job order's admission rule, each with its expected outcome; changes to an order sent or refused by job order's change window, by the replaced order's state; and orders as the ISA-95 mapping writes them (B2MML files and OPC 10031-4 Job Order Receiver calls). |
+| `examples/conformance/` | Conformance cases: orders a consumer must admit or refuse under job order's admission rule, each with its expected outcome; changes to an order sent or refused by job order's change window, by the replaced order's state; orders as the ISA-95 mapping writes them (B2MML files and OPC 10031-4 Job Order Receiver calls); and line flows and process timings with and without their own version, valid or refused. |
 | `scripts/` | The gate (`npm run check`), the served-site build (`npm run site`), the served check (`npm run served`) and the ISA-95 fixtures (`npm run isa95`). |
 
 ## How the records fit

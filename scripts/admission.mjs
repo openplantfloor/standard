@@ -11,6 +11,15 @@
 // from definition.dimensions (by occurrence and propertyUri), a bend field's from definition.bends ({ occurrence,
 // index, field, value }). A deviation whose target the definition states no nominal for is refused
 // (limit-has-no-nominal), never computed against a default. Any other limit is read as its own bounds.
+//
+// A dimension or bend field as read may carry the range its definition's type states for it (an Open Assemblies
+// assembly-record range: lower, upper, increment, each a quantity): the value read lies within it, or the order is
+// refused (value-outside-range), whatever the equipment. A dimension as read may name the part record of its part line
+// (part); the definition's parts, as read, are the parts its dimensions name. An operation that names a material that
+// is one of the definition's parts holds only the dimensions of the parts it names, and those with no part, to its
+// equipment's inputs and work envelope. An operation that names no materials, or none that is a part of the
+// definition, holds every dimension. A range figure that cannot be read in its value's unit refuses the value, bound
+// 'unit'.
 
 // Lengths in millimetres per UN/CEFACT Recommendation 20 code; the work envelope's figures are in millimetres (MMT).
 export const MM = { MMT: 1, CMT: 10, DMT: 100, MTR: 1000, INH: 25.4, FOT: 304.8, YRD: 914.4 };
@@ -92,6 +101,32 @@ export function rendered(limit, definition) {
   return out;
 }
 
+/** a figure as a whole number of units of the given decimal places, on the figure as written. */
+const scaled = (n, p) => Math.round(n * 10 ** p);
+
+/**
+ * Which bound of a range a value read lies outside ('lower', 'upper' or 'increment'), or null when it lies within;
+ * 'unit' when a figure of the range cannot be read in the value's unit. Bounds are inclusive and an absent bound is
+ * open; an increment counts from lower in whole steps, computed in decimal on the figures as written.
+ */
+export function outsideRange(value, range = {}) {
+  const fig = {};
+  for (const k of ['lower', 'upper', 'increment']) {
+    if (!range[k]) continue;
+    const v = convert(range[k].value, range[k].uom, value.uom);
+    if (v === undefined) return 'unit';
+    fig[k] = v;
+  }
+  if (fig.lower !== undefined && value.value < fig.lower) return 'lower';
+  if (fig.upper !== undefined && value.value > fig.upper) return 'upper';
+  if (fig.increment !== undefined && fig.lower !== undefined) {
+    const p = Math.max(places(value.value), places(fig.lower), places(fig.increment));
+    const step = scaled(fig.increment, p);
+    if (step > 0 && (scaled(value.value, p) - scaled(fig.lower, p)) % step !== 0) return 'increment';
+  }
+  return null;
+}
+
 /** { admitted: boolean, refusals: [{ cause, operation, subject }], heldTo: [{ operation, parameter, target }] } for one case. */
 export function admit({ order, definition, limits = [], equipment = [] }) {
   const refusals = [];
@@ -102,6 +137,18 @@ export function admit({ order, definition, limits = [], equipment = [] }) {
   // The part dimensions are read from the definition at the version the order names, never from the order.
   if (order.definition && (definition?.recordId !== order.definition.recordId || definition?.version !== order.definition.version)) {
     refuse('definition-not-read', 0, { recordId: order.definition.recordId, version: order.definition.version }, `the definition read (${definition?.recordId}@${definition?.version}) is not the one the order names (${order.definition.recordId}@${order.definition.version})`);
+  }
+
+  // 0. Every value read lies within the range its definition's type states for it.
+  for (const dim of definition?.dimensions || []) {
+    if (!dim.range) continue;
+    const bound = outsideRange(dim.value, dim.range);
+    if (bound) refuse('value-outside-range', 0, { occurrence: dim.occurrence ?? null, propertyUri: dim.propertyUri ?? null, bound }, `${dim.occurrence ? `occurrence ${dim.occurrence}'s ` : ''}${key(dim)} ${dim.value.value} ${dim.value.uom} lies outside its range (${bound === 'unit' ? 'a figure in a unit its value cannot be read in' : `${bound} ${JSON.stringify(dim.range[bound] || dim.range.lower)}`})`);
+  }
+  for (const b of definition?.bends || []) {
+    if (!b.range) continue;
+    const bound = outsideRange(b.value, b.range);
+    if (bound) refuse('value-outside-range', 0, { occurrence: b.occurrence ?? null, bend: { index: b.index, field: b.field }, bound }, `occurrence ${b.occurrence}'s bend ${b.index} ${b.field} ${b.value.value} ${b.value.uom} lies outside its range (${bound})`);
   }
 
   for (const op of order.operations || []) {
@@ -159,7 +206,13 @@ export function admit({ order, definition, limits = [], equipment = [] }) {
       continue;
     }
     const inputs = (eq.processes || []).flatMap((p) => p.inputs || []);
-    for (const dim of definition?.dimensions || []) {
+    // An operation that names its materials works those parts: where at least one names a part of the definition, only
+    // the dimensions of the parts it names, and any with no part, are held. Naming none of the definition's parts (a
+    // consumable alone, say) narrows nothing, and every dimension is held, as when it names no materials.
+    const parts = new Set((definition?.dimensions || []).map((d) => d.part).filter((p) => p !== undefined));
+    const works = (op.materials || []).map((m) => m.material).filter((m) => parts.has(m));
+    const held = (definition?.dimensions || []).filter((d) => !works.length || d.part === undefined || works.includes(d.part));
+    for (const dim of held) {
       const what = `${dim.occurrence ? `occurrence ${dim.occurrence}'s ` : ''}${dim.dimension} ${key(dim)} ${dim.value.value} ${dim.value.uom}`;
       for (const input of inputs.filter((i) => joins(dim, i) && (i.min !== undefined || i.max !== undefined))) {
         const v = convert(dim.value.value, dim.value.uom, input.uom);

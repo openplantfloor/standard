@@ -1,0 +1,163 @@
+{
+  "description": "Refused: a part the station works lies outside its input. The rod r1 is cut to 60 MMT at a saw that takes lengths from 150 MMT; the saw names the rods as its materials. The anchors, 40 MMT long and not worked at the saw, are not refused there.",
+  "source": "Sample data for the conformance case; every figure is illustrative.",
+  "order": {
+    "$schema": "https://schemas.openplantfloor.org/standard/job-order.schema.json",
+    "jobOrderId": "flow-4:order-0312",
+    "issuedAt": "2026-12-11T17:00:00Z",
+    "partRef": "shop-1:assembly:trapeze-003",
+    "definition": {
+      "recordId": "shop-1:assembly:trapeze-003",
+      "version": "1.0.0",
+      "releaseRef": "shop-1:release:trapeze-003:r1"
+    },
+    "quantity": {
+      "value": 1,
+      "uom": "SET"
+    },
+    "operations": [
+      {
+        "sequence": 1,
+        "process": "saw-cut",
+        "operation": "Cut the channel and the two rod drops to length",
+        "equipmentRef": "shop-1:strut-saw",
+        "materials": [
+          {
+            "material": "shop-1:part:strut-channel",
+            "quantity": {
+              "value": 1,
+              "uom": "H87"
+            }
+          },
+          {
+            "material": "shop-1:part:threaded-rod",
+            "quantity": {
+              "value": 2,
+              "uom": "H87"
+            }
+          }
+        ]
+      },
+      {
+        "sequence": 2,
+        "process": "assemble",
+        "operation": "Assemble the trapeze with its anchors in the robot cell",
+        "equipmentRef": "shop-1:robot-cell"
+      }
+    ]
+  },
+  "definition": {
+    "recordId": "shop-1:assembly:trapeze-003",
+    "version": "1.0.0",
+    "dimensions": [
+      {
+        "occurrence": "c1",
+        "part": "shop-1:part:strut-channel",
+        "dimension": "length",
+        "name": "channel-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 300,
+          "uom": "MMT"
+        }
+      },
+      {
+        "occurrence": "r1",
+        "part": "shop-1:part:threaded-rod",
+        "dimension": "length",
+        "name": "rod-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 60,
+          "uom": "MMT"
+        }
+      },
+      {
+        "occurrence": "r2",
+        "part": "shop-1:part:threaded-rod",
+        "dimension": "length",
+        "name": "rod-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 428,
+          "uom": "MMT"
+        }
+      },
+      {
+        "occurrence": "a1",
+        "part": "shop-1:part:drop-in-anchor",
+        "dimension": "length",
+        "name": "anchor-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 40,
+          "uom": "MMT"
+        }
+      },
+      {
+        "occurrence": "a2",
+        "part": "shop-1:part:drop-in-anchor",
+        "dimension": "length",
+        "name": "anchor-length",
+        "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+        "value": {
+          "value": 40,
+          "uom": "MMT"
+        }
+      }
+    ]
+  },
+  "limits": [],
+  "equipment": [
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:strut-saw",
+      "name": "Strut saw",
+      "processes": [
+        {
+          "process": "saw-cut",
+          "inputs": [
+            {
+              "name": "length",
+              "propertyUri": "https://identifier.buildingsmart.org/uri/etim/etim/10.1/prop/EF001438",
+              "uom": "MMT",
+              "min": 150,
+              "max": 3048
+            }
+          ]
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 3048
+      }
+    },
+    {
+      "$schema": "https://schemas.openplantfloor.org/standard/equipment-capability.schema.json",
+      "equipmentId": "shop-1:robot-cell",
+      "name": "Robot cell",
+      "processes": [
+        {
+          "process": "assemble"
+        }
+      ],
+      "workEnvelope": {
+        "lengthMm": 600
+      }
+    }
+  ],
+  "expected": {
+    "outcome": "refused",
+    "refusals": [
+      {
+        "cause": "dimension-outside-input",
+        "operation": 1,
+        "subject": {
+          "equipment": "shop-1:strut-saw",
+          "input": "length",
+          "dimension": "length",
+          "occurrence": "r1"
+        }
+      }
+    ]
+  }
+}
