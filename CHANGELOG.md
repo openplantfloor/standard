@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.19.0
+
+Not additive. A line flow or a process timing with no `version` of its own, valid at 0.18.0, no longer validates; every other 0.18.0 record validates unchanged. The admission rule gains a tenth cause and holds each station only to the parts it works.
+
+- `standard/line-flow` 0.5.0 and `standard/process-timing` 0.6.0 require `version`, the record's own version, which 0.18.0 made optional. A line flow's version moves when the line's structure moves; a timing's when its cycle, setup or changeover moves. Every such record is then named at its own version, never by its digest for want of one. To move a 0.18.0 record: add `version` (the record's first, `1.0.0`, where it stated none). The examples that stated none (`line-flow.cut-line`, `line-flow.kit-cell-pattern`, `process-timing.laser-cut-blank`) now state `1.0.0`.
+- Conformance, under `examples/conformance/record-version/`: for each of the two schemas, a record with its version, valid, and the same record without it, refused. The check requires both for each.
+
+- `standard/job-order` 0.4.2, text only, states two more things once:
+  - **Range.** Every value read from the order's definition lies within the range its type states for it, where it states one: an Open Assemblies assembly-record range on an occurrence's parameter or on a bend field (`lower`, `upper`, `increment`, each in the value's unit; both bounds inclusive; an absent bound open; an increment counted from `lower` in whole steps, in decimal on the figures as written). A value outside its range is refused whatever the equipment, because the design does not allow it: the tenth admission cause, `value-outside-range`, at operation 0, subject the occurrence, the property or bend field, and the bound (`lower`, `upper` or `increment`, or `unit` where a figure of the range cannot be read in the value's unit: such a value is refused, never compared against a figure assumed).
+  - **Worked parts.** An operation that names `materials` works those parts. Where a material names the part record of a part line of the order's definition, only the dimensions of the parts the operation names, and any dimension whose part is not stated, are held to its equipment's inputs and work envelope. A bought part another station places is never held to a saw that does not cut it. An operation that names no materials, or names none that is a part of the definition (a consumable alone, say), holds every dimension, as in 0.18.0.
+- `scripts/admission.mjs`: a dimension or bend field as read may carry its `range`, and a dimension as read may carry `part`, the part record of its part line. `outsideRange()` names the bound a value lies outside, or `unit`. An operation's materials narrow the dimensions held only where at least one of them is a part the definition's dimensions name.
+- Conformance, under `examples/conformance/job-order-admission/`:
+  - a cross tee cut to 30 MMT, and one read at 61 MMT, against a cut-length range from 150 MMT to the stock length: each refused, `value-outside-range`, bound `lower`;
+  - a cross tee cut to 150 MMT: admitted, on the inclusive lower bound;
+  - a trapeze whose saw takes lengths from 150 MMT and names the channel and the rods as its materials: its 40 MMT anchors are not held to the saw, and the order is admitted;
+  - the same trapeze with a rod cut to 60 MMT: refused at the saw on that rod alone;
+  - a cross tee cut to 610 MMT against an upper bound of 609.6 MMT: refused, bound `upper`; one cut to 609.6 MMT: admitted, on the inclusive upper bound;
+  - a cross tee cut to 475 MMT against a range from 150 to 600 MMT in 50 MMT steps: refused, bound `increment`; one cut to 450 MMT: admitted, six steps above `lower`;
+  - a cross tee cut to 2400 MMT against a range that states `lower` alone: admitted, the absent upper bound open;
+  - a cross tee whose range states its lower bound in DD: refused, bound `unit`;
+  - a conduit offset's first bend read at 95 DD against an angle range from 0 to 90 DD: refused, bound `upper`, on the bend field;
+  - the trapeze whose saw names only its cutting fluid, no part of the definition: every dimension is held, and the 60 MMT rod and the two 40 MMT anchors are refused at the saw.
+- The check requires the cases to show a value admitted on each bound of its range, on an increment above `lower` and in a range with a bound absent; a station held only to the parts it works; a refusal for `value-outside-range` on each bound (`lower`, `upper`, `increment`, `unit`) and on a bend field; and a station whose materials name no part of the definition held to every dimension, beside the outcomes it required before. Removing any one of these cases fails the check.
+
 ## 0.18.0
 
 Additions and text only; every 0.17.0 record validates unchanged.

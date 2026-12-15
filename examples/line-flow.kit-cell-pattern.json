@@ -1,6 +1,7 @@
 {
   "$schema": "https://schemas.openplantfloor.org/standard/line-flow.schema.json",
   "flowId": "shop-1:flow:kit-cell-pattern",
+  "version": "1.0.0",
   "name": "Kit cell, the pattern every kit cell is laid out to",
   "lineRef": "shop-1:kit-cell-pattern",
   "unit": {
